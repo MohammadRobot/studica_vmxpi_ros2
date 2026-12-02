@@ -1,4 +1,6 @@
 [Unit]
+# A development factory overlay cannot start or activate hardware.
+ConditionPathExists=!/etc/studica-factory-uncommissioned
 Description=Recover interrupted minimal runtime update before hardware startup
 After=local-fs.target
 Before=studica-minimal.service

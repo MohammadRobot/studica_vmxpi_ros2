@@ -142,3 +142,14 @@ def test_verify_offline_tree_rejects_drift(tmp_path, change):
     with pytest.raises(ValueError):
         INSTALLER.verify(output, DEVICE, CALIBRATION)
     assert output.exists()
+
+
+def test_model_bound_policy_preparation_and_verification(tmp_path):
+    output = tmp_path / 'image'
+    report = INSTALLER.prepare(output, DEVICE, CALIBRATION, model_id='stack_4wd')
+    selection = json.loads((output / 'etc/studica/model-selection.json').read_text())
+    assert selection['configuration_sha256'] == report['configuration_sha256']
+    assert selection['motion_authorized'] is False
+    assert INSTALLER.verify(output, DEVICE, CALIBRATION, model_id='stack_4wd') == report
+    with pytest.raises(ValueError):
+        INSTALLER.verify(output, DEVICE, CALIBRATION)

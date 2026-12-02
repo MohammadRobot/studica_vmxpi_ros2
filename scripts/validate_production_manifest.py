@@ -394,6 +394,13 @@ def validate_manifest(root: Path, manifest: dict[str, Any]) -> list[str]:
         if package not in joystick_packages:
             failures.append(f"Bluetooth joystick feature is missing {package}")
 
+    camera = features.get("camera", {})
+    if isinstance(camera, dict) and camera.get("enabled") is True:
+        # The bundled ARM64 depthengine ELF directly needs libEGL.so.1.
+        camera_packages = camera.get("apt_packages")
+        if not isinstance(camera_packages, list) or "libegl1" not in camera_packages:
+            failures.append("enabled camera feature is missing libegl1")
+
     prohibited = package_list(
         manifest.get("prohibited_apt_packages"),
         "prohibited_apt_packages",

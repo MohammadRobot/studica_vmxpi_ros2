@@ -1,0 +1,123 @@
+{
+  "schema": "studica.robot-catalog/1",
+  "review_date": "2026-12-02",
+  "models": [
+    {
+      "model_id": "stack_4wd",
+      "name": "All-Terrain Stack Robot",
+      "kind": "robot",
+      "product_code": "70225",
+      "profile_id": "stack_4wd",
+      "drive_family_hint": "diff_4wd",
+      "source_url": "https://www.studica.co/training-kits"
+    },
+    {
+      "model_id": "studica_70222",
+      "name": "Two-Wheel Drive Bot",
+      "kind": "robot",
+      "product_code": "70222",
+      "profile_id": null,
+      "drive_family_hint": "diff",
+      "source_url": "https://www.studica.co/training-kits"
+    },
+    {
+      "model_id": "studica_70223",
+      "name": "X-Drive Bot",
+      "kind": "robot",
+      "product_code": "70223",
+      "profile_id": null,
+      "drive_family_hint": "omni",
+      "source_url": "https://www.studica.co/training-kits"
+    },
+    {
+      "model_id": "studica_70225b",
+      "name": "Mecanum Stack Robot Basic",
+      "kind": "robot",
+      "product_code": "70225B",
+      "profile_id": null,
+      "drive_family_hint": "mecanum",
+      "source_url": "https://www.studica.co/training-kits"
+    },
+    {
+      "model_id": "studica_70405",
+      "name": "Robotics Classroom Kit",
+      "kind": "kit",
+      "product_code": "70405",
+      "profile_id": null,
+      "drive_family_hint": null,
+      "source_url": "https://www.studica.co/training-kits"
+    },
+    {
+      "model_id": "shanghai_diff",
+      "name": "Shanghai Differential Drive Robot",
+      "kind": "robot",
+      "product_code": null,
+      "profile_id": null,
+      "drive_family_hint": "diff",
+      "source_url": "https://www.studica.co/shanghai-2026"
+    },
+    {
+      "model_id": "shanghai_all_terrain",
+      "name": "Shanghai Differential All-Terrain Robot",
+      "kind": "robot",
+      "product_code": null,
+      "profile_id": null,
+      "drive_family_hint": "diff_4wd",
+      "source_url": "https://www.studica.co/shanghai-2026"
+    },
+    {
+      "model_id": "shanghai_mecanum",
+      "name": "Shanghai Mecanum Robot",
+      "kind": "robot",
+      "product_code": null,
+      "profile_id": null,
+      "drive_family_hint": "mecanum",
+      "source_url": "https://www.studica.co/shanghai-2026"
+    },
+    {
+      "model_id": "shanghai_x_drive",
+      "name": "Shanghai X-Drive Robot",
+      "kind": "robot",
+      "product_code": null,
+      "profile_id": null,
+      "drive_family_hint": "omni",
+      "source_url": "https://www.studica.co/shanghai-2026"
+    },
+    {
+      "model_id": "class_2wd",
+      "name": "Classroom 2WD reference profile",
+      "kind": "reference",
+      "product_code": null,
+      "profile_id": "class_2wd",
+      "drive_family_hint": "diff",
+      "source_url": null
+    },
+    {
+      "model_id": "class_4wd",
+      "name": "Classroom 4WD reference profile",
+      "kind": "reference",
+      "product_code": null,
+      "profile_id": "class_4wd",
+      "drive_family_hint": "diff_4wd",
+      "source_url": null
+    },
+    {
+      "model_id": "class_mecanum",
+      "name": "Classroom mecanum reference profile",
+      "kind": "reference",
+      "product_code": null,
+      "profile_id": "class_mecanum",
+      "drive_family_hint": "mecanum",
+      "source_url": null
+    },
+    {
+      "model_id": "class_omni",
+      "name": "Classroom omni reference profile",
+      "kind": "reference",
+      "product_code": null,
+      "profile_id": "class_omni",
+      "drive_family_hint": "omni",
+      "source_url": null
+    }
+  ]
+}

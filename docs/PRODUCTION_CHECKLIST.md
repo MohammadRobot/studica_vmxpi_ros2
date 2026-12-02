@@ -6,6 +6,10 @@ preparation, packaging and concurrent simulation CI changes. No current robot pa
 claimed. This checklist supersedes older *remaining work* lists without erasing
 historical test records.
 
+Follow the [ROS 2 Humble engineering baseline](ROS2_DEVELOPER_GUIDE.md#ros-2-humble-engineering-baseline) for source, public interfaces and validation throughout the remaining work.
+
+See [Ground robot platform roadmap](STUDICA_GROUND_PLATFORM_PLAN.md) for the expanded catalog, factory startup and networking plan. Detailed model geometry and TF are deferred until per-model work.
+
 ## Completed software evidence
 
 - [x] Review/publish baseline source and pin the checked driver API.
@@ -31,24 +35,46 @@ historical test records.
 These items are local software evidence, not clean-image commissioning.
 See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
 
+- [x] Initial versioned ground robot catalog and offline model selection; see
+  [robot catalog](ROBOT_CATALOG.md). Individual product profiles and factory
+  integration remain unqualified.
+
+- [x] Development factory overlay assembly stages independently verified inactive
+  application and maintenance bundles, binds catalog selection and enables
+  only the non-actuating status unit. See [factory image](FACTORY_IMAGE.md).
+
+- [x] Actual systemd cold boot in an isolated emulated ARM64 Ubuntu guest passed
+  the uncommissioned status/startup policy using non-actuating stubs. See
+  [ARM64 boot fixture](FACTORY_BOOT_VM.md). This is not native runtime acceptance.
+
+- [x] Prepared all six pinned native dependency checkouts and verified the
+  published baseline. Cross-built the pinned Studica driver and YDLidar SDK;
+  inspected actual ARM64 camera SDK and driver library dependency availability.
+  Made the camera EGL runtime dependency explicit. See
+  [ARM64 build preflight](ARM64_BUILD_PREFLIGHT.md); native ROS integration
+  and target execution remain unqualified.
+
 ## Remaining local engineering
 
+- [ ] Integrate model selection into first-boot provisioning, image policy and
+  the profile-aware runtime/readiness contract without expanding hardware eligibility.
 - [ ] Build a disposable Ubuntu 22.04 ARM64 test image with the verified application
   and a separately verified maintenance install. The offline generator prepares
   policy/configuration only; it does not provision binaries, OS packages or trust.
-- [ ] Exercise real systemd ordering/restarts, broken-release recovery and storage
-  interruption on that non-actuating image. Process-exit fixtures cannot establish
-  filesystem power-loss durability.
+- [ ] Exercise real application/maintenance systemd ordering and restarts,
+  broken-release recovery and storage interruption on a complete non-actuating
+  target image. The uncommissioned status-only guest boot passed; process-exit
+  fixtures cannot establish filesystem power-loss durability.
 - [ ] Run the full native ARM64 build and software tests; inspect actual runtime
   library loading, plugin lookup, SDK compatibility and deployment relocation.
 - [ ] Retain Ubuntu/ROS binary repository snapshots. Current builder records package
   versions but still declares `apt_repository_snapshot: false`.
 - [ ] Qualify signing-key custody, public-key provisioning, release publication and
   exact-artifact promotion. Existing signer/verifier code is not release approval.
-- [ ] Qualify the dual Gazebo/SLAM/navigation CI job on GitHub after review and
-  publication. The local wrapper and workflow step are implemented; the wrapper
-  creates separate PID/network namespaces and retains evidence. GitHub
-  acceptance must be verified against the published increment.
+- [x] Dual Gazebo/SLAM/navigation CI job passed on published commit `f0a3704`
+  ([GitHub run](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/46877180016));
+  both uploaded fixture reports passed, with zero command crossover and both
+  separate navigation goals successful.
 - [ ] Agree on the RoboHiTec configuration contract before implementing a live
   effective-configuration/release announcement. Work in the other project is separate.
 

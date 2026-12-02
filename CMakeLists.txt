@@ -207,9 +207,10 @@ pluginlib_export_plugin_description_file(hardware_interface studica_vmxpi_ros2.x
 # INSTALL
 install(PROGRAMS scripts/studica scripts/robot-pc scripts/navigation_override.py
   scripts/studica_minimal_runtime scripts/studica_minimal_status.py
-  scripts/studica_configuration.py
+  scripts/studica_configuration.py scripts/studica_catalog.py
   scripts/studica_resource_sampler.py
   DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY catalog DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY deployment/minimal DESTINATION share/${PROJECT_NAME}/deployment)
 install(FILES deployment/sessions.example.json DESTINATION share/${PROJECT_NAME}/deployment)
 install(
@@ -523,6 +524,13 @@ if(BUILD_TESTING)
       ${CMAKE_CURRENT_SOURCE_DIR}
   )
   ament_add_test(
+    validate_factory_root
+    GENERATE_RESULT_FOR_RETURN_CODE_ZERO
+    COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_factory_root.py
+      ${CMAKE_CURRENT_SOURCE_DIR}
+  )
+  ament_add_test(
     validate_arm64_builder
     GENERATE_RESULT_FOR_RETURN_CODE_ZERO
     COMMAND ${Python3_EXECUTABLE}
@@ -569,6 +577,7 @@ if(BUILD_TESTING)
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_ydlidar_packaging.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_minimal_runtime.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_configuration.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_robot_catalog.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_runtime_libraries.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_resource_sampler.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_hardware_launch_guards.py

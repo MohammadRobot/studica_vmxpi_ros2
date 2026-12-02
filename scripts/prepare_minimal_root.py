@@ -9,6 +9,7 @@ import stat
 import tempfile
 
 import yaml
+from studica_robot_platform.catalog import load_catalog, select
 from studica_robot_platform.configuration import compose
 from studica_robot_platform.minimal_runtime import load_config
 
@@ -16,7 +17,7 @@ from studica_robot_platform.minimal_runtime import load_config
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def prepare(output, device_path, calibration_path, source=ROOT):
+def prepare(output, device_path, calibration_path, source=ROOT, model_id=None):
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise ValueError('output must be a new offline directory')
@@ -26,8 +27,14 @@ def prepare(output, device_path, calibration_path, source=ROOT):
     calibration = json.loads(Path(calibration_path).read_text())
     if device.get('environment') != 'hardware':
         raise ValueError('offline hardware image requires hardware configuration')
-    inputs, metadata = compose(source / 'bringup/config/profiles', device, calibration,
-                               source / 'bringup/launch/profile_validation.py')
+    profiles = source / 'bringup/config/profiles'
+    validator = source / 'bringup/launch/profile_validation.py'
+    selection = None
+    if model_id is not None:
+        catalog = load_catalog(source / 'catalog/ground-robots-v1.json')
+        inputs, metadata, selection = select(catalog, model_id, device, calibration, profiles, validator)
+    else:
+        inputs, metadata = compose(profiles, device, calibration, validator)
     minimal = {key: value for key, value in device.items() if key != 'environment'}
     with tempfile.TemporaryDirectory(dir=output.parent) as temporary:
         staging = Path(temporary) / 'root'
@@ -46,6 +53,8 @@ def prepare(output, device_path, calibration_path, source=ROOT):
         for name, data in [('device', device), ('calibration', calibration),
                            ('robot-configuration', metadata)]:
             (config / (name + '.json')).write_text(json.dumps(data, indent=2) + '\n')
+        if selection is not None:
+            (config / 'model-selection.json').write_text(json.dumps(selection, indent=2) + '\n')
         assets = source / 'deployment/minimal'
         for name in ('studica-minimal.service', 'studica-minimal-recovery.service',
                      'studica-minimal-activate@.service'):
@@ -83,7 +92,7 @@ def prepare(output, device_path, calibration_path, source=ROOT):
     return report
 
 
-def verify(output, device_path, calibration_path, source=ROOT):
+def verify(output, device_path, calibration_path, source=ROOT, model_id=None):
     """Compare an offline tree against independently supplied source/config inputs."""
     output = Path(output).absolute()
     if output.resolve() != output or not output.is_dir():
@@ -109,7 +118,7 @@ def verify(output, device_path, calibration_path, source=ROOT):
     # manifest. Temporary files are outside the verified directory.
     with tempfile.TemporaryDirectory() as temporary:
         expected = Path(temporary) / 'expected'
-        report = prepare(expected, device_path, calibration_path, source)
+        report = prepare(expected, device_path, calibration_path, source, model_id)
         actual_files, expected_files = inventory(output), inventory(expected)
         if actual_files != expected_files:
             changed = sorted(name for name in actual_files.keys() | expected_files.keys()
@@ -122,15 +131,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--verify', action='store_true', help='read-only comparison of an existing tree')
+    parser.add_argument('--model', help='optional reviewed catalog selection')
     parser.add_argument('--device', type=Path, required=True)
     parser.add_argument('--calibration', type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.verify:
-            verify(args.output, args.device, args.calibration)
+            verify(args.output, args.device, args.calibration, model_id=args.model)
             print('Offline policy matches reviewed inputs; activation remains unauthorized')
         else:
-            prepare(args.output, args.device, args.calibration)
+            prepare(args.output, args.device, args.calibration, model_id=args.model)
             print('Offline policy prepared; no releases installed or services enabled')
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
         parser.exit(2, f'offline preparation rejected: {error}\n')

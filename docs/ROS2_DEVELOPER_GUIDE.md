@@ -4,6 +4,27 @@ Local candidate, 2026-11-10. Ubuntu 22.04 / ROS 2 Humble. Nothing in this
 revision has been deployed or physically qualified. See the
 [audit and remaining gates](ROS2_AUDIT_2026-11-10.md).
 
+## ROS 2 Humble engineering baseline
+
+The [official ROS 2 Humble documentation](https://docs.ros.org/en/humble/index.html)
+is the primary reference for Studica ROS development. If the rendered site is
+unavailable, use its [official Humble source branch](https://github.com/ros2/ros2_documentation/tree/humble/source).
+Check version-specific APIs against Humble, not Rolling examples.
+
+| Development area | Upstream reference | Project practice |
+|---|---|---|
+| Package/build | [ament_cmake](https://docs.ros.org/en/humble/How-To-Guides/Ament-CMake-Documentation.html) | Declare dependencies in package.xml; install/export assets and interfaces through ament; build with colcon. |
+| Interfaces | [ROS interfaces](https://docs.ros.org/en/humble/Concepts/Basic/About-Interfaces.html) | Reuse standard messages, services and actions when their semantics fit; document device-specific interfaces. |
+| Configuration | [Parameters](https://docs.ros.org/en/humble/Concepts/Basic/About-Parameters.html), [Launch](https://docs.ros.org/en/humble/Tutorials/Intermediate/Launch/Launch-Main.html) | Explicit launch arguments, declared parameters, YAML profiles and reproducible overrides. |
+| Communication | [QoS](https://docs.ros.org/en/humble/Concepts/Intermediate/About-Quality-of-Service-Settings.html), [Domain ID](https://docs.ros.org/en/humble/Concepts/Intermediate/About-Domain-ID.html) | Compatible endpoint policies and explicit session domains; domain IDs do not authenticate peers. |
+| Robot model | [tf2](https://docs.ros.org/en/humble/Concepts/Intermediate/About-Tf2.html), [REP-103](https://www.ros.org/reps/rep-0103.html), [REP-105](https://www.ros.org/reps/rep-0105.html) | Shared URDF/Xacro model, standard units and frames, qualified transform ownership. |
+| Validation | [ROS 2 testing](https://docs.ros.org/en/humble/Tutorials/Intermediate/Testing/Testing-Main.html) | Unit/contract tests, ament lint, colcon test results and isolated simulation acceptance. |
+
+Apply the Humble documentation of ros2_control, Nav2 and sensor packages for
+their respective APIs. Keep Studica-specific hardware constraints and signed
+release/systemd procedures documented as product policy, with separate
+qualification evidence. Passing CI does not establish native hardware safety.
+
 ## Responsibilities and interfaces
 
 The Pi owns drivers, local enable, command supervision, encoder/IMU odometry,

@@ -1,0 +1,19 @@
+[Unit]
+Description=Report uncommissioned Studica factory image state
+After=local-fs.target
+Before=studica-minimal.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+ExecStart=/usr/bin/python3 /usr/local/lib/studica/factory_status.py
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+TimeoutStartSec=10
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

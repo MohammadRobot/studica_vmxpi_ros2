@@ -87,7 +87,9 @@
     },
     "camera": {
       "enabled": true,
-      "apt_packages": [],
+      "apt_packages": [
+        "libegl1"
+      ],
       "source_packages": [
         "OrbbecSDK_ROS2"
       ]

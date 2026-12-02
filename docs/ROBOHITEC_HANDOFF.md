@@ -58,3 +58,16 @@ identity, freshness and unique publisher ownership, without allowing a static fi
 to authorize motion. This implementation deliberately does not start a publisher
 or add an automatic hardware launch. A physical control capability remains blocked
 by the existing qualification and independent-stop/watchdog gates.
+
+
+## Model catalog extension — 2026-12-02
+
+The Studica package now installs a versioned
+[ground robot catalog](ROBOT_CATALOG.md). The catalog and offline model selection
+are separate from the existing v1 configuration output. Instructors may list
+supported and pending entries; a future RoboHiTec consumer should present the
+selection status and not infer physical qualification. An offline selection
+binds its catalog/model digest to the configuration digest in
+`model-selection.json`. No new network or runtime mutation API is implemented.
+RoboHiTec integration remains a separate project and retains its observation-only
+contract until reviewed changes are agreed.

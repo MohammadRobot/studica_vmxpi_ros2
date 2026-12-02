@@ -1,7 +1,9 @@
 # Native ARM64 build without Docker
 
-Release recipe candidate, updated 2026-12-02. Baseline `fbba1e9` and the
-subsequent packaging changes have not been built on ARM64 or deployed. A build is not a release activation. Use a
+Release recipe candidate, updated 2026-12-02. The full application and maintenance
+runtime have not been built natively on ARM64 or deployed. See
+[ARM64 build preflight](ARM64_BUILD_PREFLIGHT.md) for partial cross-build evidence.
+A build is not a release activation. Use a
 separate Ubuntu 22.04 ARM64 builder with Humble and the licensed VMXPi SDK; a Pi
 can be that builder during separately authorized maintenance, never while driving.
 No Docker is required on the robot.

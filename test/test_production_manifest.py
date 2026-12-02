@@ -38,6 +38,12 @@ class ProductionManifestTest(unittest.TestCase):
         self.assertNotIn("ros-humble-foxglove-bridge", packages)
         self.assertNotIn("ros-humble-nav2-bringup", packages)
 
+    def test_camera_depthengine_runtime_dependency_is_explicit(self):
+        changed = deepcopy(self.manifest)
+        changed["features"]["camera"]["apt_packages"].remove("libegl1")
+        failures = VALIDATOR.validate_manifest(ROOT, changed)
+        self.assertIn("enabled camera feature is missing libegl1", failures)
+
     def test_robot_core_manifest_excludes_developer_dependencies(self):
         failures = []
         VALIDATOR.validate_dependency_boundary(ROOT, failures)

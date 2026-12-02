@@ -306,3 +306,110 @@ native ARM64 worker and bootable disposable ARM64 image; real loader, systemd an
 power-interruption qualification, repository snapshots and signed promotion remain
 open. See [production checklist](PRODUCTION_CHECKLIST.md).
 No robot access, deployment, RoboHiTec changes, commits or pushes occurred.
+
+
+## Ground robot catalog — 2026-12-02
+
+The instructor-selected initial vendor scope contains nine entries: Stack,
+Two-Wheel Drive Bot, X-Drive Bot, Mecanum Stack, Classroom Kit and four Shanghai
+2026 ground designs. Three other training kits identified during research are
+deferred. The four generic classroom reference profiles remain available for
+offline experiments. See [catalog and selection commands](ROBOT_CATALOG.md).
+
+Added versioned catalog metadata, an installed ROS executable to list model
+availability, and an optional catalog-aware export in the existing offline
+configuration CLI. Selection validates the existing profile and calibration
+binding, preserves backward-compatible v1 configuration output, and adds a
+digest-bound offline selection record. Pending/unknown models and mismatched
+device profiles are refused. Colcon symlink-installed assets are supported.
+The actual boot runtime, current four-channel health gate, production hardware
+eligibility, network policy and RoboHiTec code remain unchanged. Individual
+model URDF/mesh/TF work is deferred.
+
+The catalog schema and offline tool are local development work. No robot power-on
+or deployment was required.
+
+Validation: scoped Humble PC build passed, with hardware interface excluded on
+x86; five selected CTest gates passed, and the final platform Python/lint rerun
+passed 180 tests. Source/profile/docs checker passed. Installed catalog reported
+nine selected vendor entries, four generic references and five available offline
+profiles; installed export bound the selection to the v1 configuration digest
+and refused a pending Shanghai model without generating a tree. Earlier catalog
+listing was corrected to support individual YAML symlinks in Colcon installs.
+Logs are under `~/studica_ws/log/catalog-build.log`,
+`catalog-test.log` and `catalog-final-test.log`. No hardware qualification,
+commit or push occurred.
+
+## Factory overlay and startup policy — 2026-12-02
+
+Added local development factory assembly using the existing inactive-release
+installer for separately supplied application and maintenance archives, each
+with an expected source commit. The new root contains distinct copies, both
+development blockers, model-bound persistent policy, and a factory receipt.
+No current-release pointer or hardware enablement is created. The only enabled
+unit is a network-independent, non-actuating status reporter; the uncommissioned
+marker blocks the minimal runtime/recovery/activation units. No marker-removal
+or commissioning procedure is automated by this work.
+
+Validation: scoped Humble PC build passed (native hardware interface excluded).
+Ten selected CTest gates passed in an isolated loopback network namespace,
+including 181 platform Python tests and five standalone factory assembly tests.
+The latter use synthetic ELF bundles and run the copied status reporter without
+a ROS environment. Existing-output preservation, incorrect maintenance commit,
+pending model rejection and blocked status for missing/inconsistent state were
+checked. Systemd 249 static verification of the status unit passed with an
+explicit local unit search path; a temporary-file condition test confirmed the
+negated marker condition. No service was started. Source/profile/docs checker,
+Python/CMake lint and diff checks passed. Evidence: `~/studica_ws/log/factory-build.log`
+and `~/studica_ws/log/factory-tests.log`.
+
+The PC is x86_64 and has no verified native ARM64 application/maintenance
+artifacts or disposable ARM64 image. This output is an offline development
+overlay, not a bootable image or signed production release. Actual startup,
+restart and storage-interruption qualification remain open. See
+[factory image preparation](FACTORY_IMAGE.md). No robot access or deployment,
+RoboHiTec change, commit or push occurred.
+
+## Emulated ARM64 cold-boot policy — 2026-12-02
+
+The PC has no native ARM64 builder or actual release bundle. Obtained Ubuntu's
+official ARM64 Jammy cloud image, verified its signed checksum, and extracted
+the QEMU ARM system emulator and UEFI packages into the local evidence area
+without installing them on the host. Added a repeatable NoCloud boot fixture
+generator that uses real factory/systemd policy, with every protected executable
+replaced by a non-actuating sentinel. Guest networking and physical passthrough
+are absent.
+
+The initial test exposed two fixture issues: cloud-config schema rejected
+two top-level settings, and the test-only assertion unit's dependency on
+cloud-final caused a boot ordering cycle. Corrected both, validated the seed
+against Ubuntu cloud-init's package schema and reran with a fresh guest disk.
+On the corrected second cold boot the real status service reported
+UNCOMMISSIONED, the runtime/recovery/activation conditions failed, no sentinel
+ran, no current release was selected, and the guest reported PASS. Hardware
+start conditions were not weakened.
+
+Six factory cases, 181 platform Python cases and three selected CTest gates
+passed; source checks and lint passed. See [boot fixture](FACTORY_BOOT_VM.md)
+for reproduction and evidence paths. Native ARM64 build, actual application and
+maintenance startup/recovery, real Pi image and hardware acceptance remain open.
+No robot access, deployment, RoboHiTec modifications, commit or push occurred.
+
+## ARM64 component build preflight — 2026-12-02
+
+Prepared and verified six pinned dependencies in a separate clean checkout
+of the published platform baseline. Cross-built the pinned Studica driver
+against the cached AArch64 VMX SDK, cross-built the static LiDAR SDK (21
+ARM64 objects), and inspected the actual ARM64 driver and camera SDK
+dependency inventories (7 and 14 ELF artifacts respectively). The camera
+check revealed a direct EGL dependency; the runtime package manifest and
+regression checks now require it when the camera feature is enabled.
+See [ARM64 build preflight](ARM64_BUILD_PREFLIGHT.md) for paths and hashes.
+The project checker and all nine selected CTest gates passed, including 181
+platform Python tests, release/factory contracts and Python/CMake lint.
+
+The current platform edits remain local and uncommitted. No native ARM64
+worker is available, so full native ROS/maintenance builds, complete factory
+image assembly, actual runtime startup/recovery and target qualification
+remain open. No robot access, deployment, RoboHiTec change, commit or push
+occurred.

@@ -1,4 +1,6 @@
 [Unit]
+# A development factory overlay cannot start or activate hardware.
+ConditionPathExists=!/etc/studica-factory-uncommissioned
 Description=Activate reviewed minimal runtime release %i
 Conflicts=shutdown.target
 

@@ -7,6 +7,8 @@ application command input and requires no SSH mode switching.
 
 For non-actuating local policy preparation, see [offline installation](OFFLINE_INSTALLATION.md).
 Current remaining gates are in the [production checklist](PRODUCTION_CHECKLIST.md).
+The [factory overlay](FACTORY_IMAGE.md) stages inactive development bundles and
+restricts automatic startup to a status-only unit until separately commissioned.
 
 ## Files and ownership
 
