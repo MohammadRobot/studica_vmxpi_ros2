@@ -1,7 +1,7 @@
 # Native ARM64 build without Docker
 
-Local recipe candidate, updated 2026-11-10. The current dirty changes have not
-been built on ARM64 or deployed. A build is not a release activation. Use a
+Release recipe candidate, updated 2026-12-02. Baseline `fbba1e9` and the
+subsequent packaging changes have not been built on ARM64 or deployed. A build is not a release activation. Use a
 separate Ubuntu 22.04 ARM64 builder with Humble and the licensed VMXPi SDK; a Pi
 can be that builder during separately authorized maintenance, never while driving.
 No Docker is required on the robot.
@@ -9,9 +9,8 @@ No Docker is required on the robot.
 ## Prepare exact source
 
 Review and commit the platform **and driver** changes first, then update
-`dependencies/hardware.repos` to the reviewed driver SHA. Current pins intentionally
-still identify the baseline: do not claim this uncommitted candidate is reproducible
-from them. Preserve the independent repository histories and existing dated installs.
+`dependencies/hardware.repos` to the reviewed driver SHA. The reviewed driver pin is now `c74b1faf7482d6fc28c2dcd45530306b95928f69`.
+Any subsequent local changes still require review and commits before release construction. Preserve the independent repository histories and existing dated installs.
 
 Create a dedicated workspace, clone the selected platform commit into
 `src/studica_vmxpi_ros2`, then import its pinned dependencies:
@@ -39,7 +38,8 @@ Use a fresh terminal with no ROS overlay sourced:
 bash "$NATIVE_WS/src/studica_vmxpi_ros2/scripts/build_native_arm64.sh" "$NATIVE_WS"
 ```
 
-The script checks ARM64/Ubuntu, clean source and exact dependency pins, sources
+The script records the native Debian inventory in stable C-locale sorted order.
+It checks ARM64/Ubuntu, clean source and exact dependency pins, sources
 Humble, builds the LiDAR SDK into the workspace, then builds a merged production
 install with one worker. It records exact sources and the native Debian package
 inventory. It installs no OS packages, executes no tests or ROS nodes, and starts
@@ -83,9 +83,11 @@ and RPATH/RUNPATH strings without executing binaries or loading libraries.
 Missing dependencies, wrong architectures, ambiguous library names and dependency
 symlink escapes reject the build. Approved external roots are Humble's library
 directory, `/usr/lib/aarch64-linux-gnu` and the supplied VMX SDK library directory.
-A YDLidar shared library left only under `workspace/vendor` is therefore rejected:
-package the required library into the release after reviewing its licensing and
-relocation requirements; do not add the build directory as an external target root.
+The builder explicitly preserves static YDLidar SDK linking and stages the SDK
+license/linkage inventory. Shared SDK variants are staged into `install/lib` by
+`stage_ydlidar_runtime.py`; libraries left only under `workspace/vendor` remain
+rejected. Do not add build directories as approved target library roots.
+See [offline preparation](OFFLINE_INSTALLATION.md) for the fixture coverage.
 
 This is dependency availability evidence, not a full ELF loader simulation. Search
 path precedence, PT_INTERP, dlopen/plugin discovery and actual ABI compatibility

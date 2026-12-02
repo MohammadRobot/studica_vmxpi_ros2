@@ -5,6 +5,9 @@ classroom and managed-runtime records remain historical evidence. Do not enable
 this service alongside them. Normal PC drive/SLAM/navigation uses the same
 application command input and requires no SSH mode switching.
 
+For non-actuating local policy preparation, see [offline installation](OFFLINE_INSTALLATION.md).
+Current remaining gates are in the [production checklist](PRODUCTION_CHECKLIST.md).
+
 ## Files and ownership
 
 | Candidate file | Reviewed destination / purpose |

@@ -156,3 +156,22 @@ jobs:
       - name: Install, build, and run headless Harmonic contracts
         working-directory: ros2_ws/src/studica_vmxpi_ros2
         run: ./scripts/setup_ubuntu.sh --mode simulation --non-interactive
+
+      - name: Run concurrent simulation, SLAM and navigation acceptance
+        timeout-minutes: 20
+        working-directory: ros2_ws/src/studica_vmxpi_ros2
+        run: |
+          sudo apt-get install -y python3-pil
+          ./scripts/run_simulation_acceptance.sh "${RUNNER_TEMP}/studica-simulation-acceptance"
+
+      - name: Retain concurrent simulation evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: studica-simulation-acceptance
+          path: |
+            ${{ runner.temp }}/studica-simulation-acceptance/dual-simulation
+            ${{ runner.temp }}/studica-simulation-acceptance/dual-slam-navigation
+            ${{ runner.temp }}/studica-simulation-acceptance/*.console.log
+          if-no-files-found: ignore
+          retention-days: 14

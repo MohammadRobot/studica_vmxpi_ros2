@@ -102,3 +102,20 @@ routes. It does not qualify physical networks, hardware stopping, full-building
 map quality, long-duration performance, shared-domain namespacing or hostile
 publishers. No deployment, robot access, commit, push or RoboHiTec change is part
 of this test.
+
+
+## Combined repeatable acceptance
+
+The source-tree wrapper runs the two simulation acceptance fixtures sequentially
+(each fixture starts two concurrent simulations), in separate PID and loopback
+network namespaces. It imposes finite runtime limits, uses an explicit Humble
+overlay and new evidence directory, and checks both JSON results:
+
+```bash
+cd ~/studica_ws/src/studica_vmxpi_ros2
+./scripts/run_simulation_acceptance.sh ~/studica_ws/log/dual-acceptance-new
+```
+
+The local CI workflow now includes this wrapper after the headless Harmonic
+setup. On failure the run retains the fixture logs and reports; GitHub validation
+of that workflow is pending publication. This is simulation evidence only.

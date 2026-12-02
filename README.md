@@ -3,7 +3,7 @@
 Start here: [Beginner ROS 2 manual](docs/BEGINNER_MANUAL.md) — standard commands for simulation, joystick, SLAM and navigation.
 Learn ROS 2 in simulation first. Lab 1 introduces terminal skills; `class_4wd` simulation and `stack_4wd` hardware share the ROS interfaces.
 
-## Local engineering candidate
+## Local engineering candidate — [production checklist](docs/PRODUCTION_CHECKLIST.md)
 
 The [2026-11-12 production progress](docs/PRODUCTION_PROGRESS.md) adds offline
 device/profile/calibration composition and a [RoboHiTec contract handoff](docs/ROBOHITEC_HANDOFF.md).

@@ -77,7 +77,7 @@ cmake \
   -B "${workspace}/ydlidar-sdk-build" \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="${ydlidar_prefix}" \
-  -DBUILD_EXAMPLES=OFF \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_EXAMPLES=OFF \
   -DBUILD_TEST=OFF \
   -DSWIG_FOUND=FALSE \
   -DPYTHONLIBS_FOUND=FALSE \
@@ -107,6 +107,10 @@ colcon --log-base "${workspace}/log" build \
   --cmake-args \
     -DCMAKE_BUILD_TYPE=Release \
     -DSTUDICA_PRODUCTION_INSTALL=ON
+
+python3 "${source_root}/scripts/stage_ydlidar_runtime.py" \
+  --sdk-prefix "${ydlidar_prefix}" --install-prefix "${workspace}/install" \
+  --license "${source_tree}/YDLidar-SDK/LICENSE.txt"
 
 source_setup_file "${workspace}/install/setup.bash"
 # The working robot depends on cancellation of the opposite Titan CAN

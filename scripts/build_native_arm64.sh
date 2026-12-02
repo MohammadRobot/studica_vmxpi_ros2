@@ -35,7 +35,7 @@ export CMAKE_BUILD_PARALLEL_LEVEL=1 CTEST_PARALLEL_LEVEL=1 MAKEFLAGS=-j1
 export LD_LIBRARY_PATH="/usr/local/lib/vmxpi:${LD_LIBRARY_PATH:-}"
 cmake -S src/YDLidar-SDK -B ydlidar-sdk-build \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$workspace/vendor/ydlidar_sdk" \
-  -DBUILD_EXAMPLES=OFF -DBUILD_TEST=OFF -DSWIG_FOUND=FALSE -DPYTHONLIBS_FOUND=FALSE \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TEST=OFF -DSWIG_FOUND=FALSE -DPYTHONLIBS_FOUND=FALSE \
   -DCMAKE_DISABLE_FIND_PACKAGE_SWIG=TRUE \
   -DCMAKE_DISABLE_FIND_PACKAGE_PythonInterp=TRUE \
   -DCMAKE_DISABLE_FIND_PACKAGE_PythonLibs=TRUE
@@ -52,6 +52,9 @@ python3 "$source_root/scripts/verify_hardware_checkout.py" --workspace "$workspa
    -z "$(git -C "$source_root" status --porcelain --untracked-files=all)" ]] || {
   echo 'Platform source changed during build; artifacts are not release inputs' >&2; exit 2;
 }
+python3 "$source_root/scripts/stage_ydlidar_runtime.py" \
+  --sdk-prefix "$workspace/vendor/ydlidar_sdk" --install-prefix "$workspace/install" \
+  --license "$workspace/src/YDLidar-SDK/LICENSE.txt"
 python3 "$source_root/scripts/inspect_runtime_libraries.py" \
   --install-prefix "$workspace/install" \
   --library-root ros=/opt/ros/humble/lib \
@@ -59,5 +62,5 @@ python3 "$source_root/scripts/inspect_runtime_libraries.py" \
   --library-root vmx=/usr/local/lib/vmxpi \
   --output "$workspace/native-runtime-libraries.json"
 vcs export --exact src > native-sources.repos
-dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' > native-dpkg-inventory.tsv
+dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' | LC_ALL=C sort > native-dpkg-inventory.tsv
 printf '%s\n' 'Build complete; no runtime started or release activated.'

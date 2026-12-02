@@ -565,6 +565,8 @@ if(BUILD_TESTING)
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_platform_deployment.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_signed_updates.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_update_activation.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_offline_installation.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_ydlidar_packaging.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_minimal_runtime.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_configuration.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_runtime_libraries.py

@@ -233,3 +233,76 @@ No native ARM64 build, target power-loss test, physical acceptance or deployment
 was performed. Release artifacts remain development candidates. The monitor and
 RoboHiTec OS were not changed. No credentials or generated build/install/log
 artifacts are included in the commits.
+
+## Offline installation, detached recovery and packaging — 2026-11-13
+
+Published baseline is now platform `fbba1e9`, driver `c74b1fa`, monitor `e5e8c3f`;
+its GitHub ROS CI checks passed. Earlier uncommitted/baseline-pin statements above
+are historical. The [current production checklist](PRODUCTION_CHECKLIST.md)
+consolidates remaining work; this increment is local and uncommitted.
+
+- Added a source-tree offline policy-root preparer. It validates and binds device,
+  calibration and profile inputs, writes matching domain settings and disabled
+  service/log policies, records content hashes, and refuses existing outputs or
+  symlink destinations. It neither provisions binaries nor enables services.
+- Deferred update-agent ROS imports until readiness observation. Recovery fixtures
+  run a detached maintenance copy against a deliberately broken candidate and
+  verify rollback or finalized-selection retention plus repeat recovery. Only the
+  inactive systemd state response is mocked; no services are called.
+- Checked the pinned upstream SDK: YDLidar defaults to static linking. Both build
+  recipes now make that choice explicit and retain SDK license/linkage metadata.
+  The staging helper also handles shared variants with AArch64/containment checks.
+  The earlier possible missing-shared-library concern is not proof of a fault in
+  the static build. Actual native linking/loading remains untested.
+
+Validation: scoped Humble PC build passed (hardware interface intentionally
+excluded on x86_64); seven selected CTest gates passed in a loopback-only network
+namespace. Platform Python reported 155 passes, including 15 new tests. Builder,
+release construction/verification, setup contracts, extended Python lint and
+CMake lint passed. A standalone focused run passed 75 tests; offline CLI smoke,
+source/profile/documentation checks and diff whitespace checks passed. Evidence:
+`~/studica_ws/log/offline-production-build.log` and
+`~/studica_ws/log/offline-production-tests.log`.
+
+No native ARM64 build, bootable image, real systemd/power-loss test, robot access,
+deployment, RoboHiTec change, commit or push occurred. See
+[offline installation](OFFLINE_INSTALLATION.md) for commands and limitations.
+
+## Local skill-guided release increment — 2026-12-02
+
+Created and validated two reusable local Codex skills:
+`embedded-linux-production` and `studica-production-engineering`, complementary
+to the general ROS 2 engineering skill. They preserve the workspace boundaries,
+native artifact evidence, local-only acceptance, and independent qualification.
+They live under the user's Codex skills directory, outside the Git repository.
+
+- Added read-only offline policy verification against a reconstructed tree from
+  independently supplied configuration inputs and reviewed source. It compares
+  directory/file membership, modes and file content; the generator now produces
+  deterministic permissions regardless of umask. Verification does not trust a
+  mutable manifest alone or change the target tree.
+- Made native Debian inventory ordering explicit with C-locale sorting.
+- Added the combined dual-simulation acceptance wrapper and a local GitHub CI
+  step with bounded execution and evidence upload. Each fixture runs in its own
+  PID and loopback network namespaces, using a fresh HOME and explicit Humble
+  overlay. Host ROS and hardware services are not started.
+
+Validation: seven selected platform CTest gates passed, including 162 platform
+Python tests; 82 focused offline/recovery/packaging cases passed standalone.
+Source checker, expanded flake8, CMake lint, workflow shell/YAML and diff checks
+passed. The final unchanged wrapper returned success with both result reports:
+domain 20 moved 0.4885 m and domain 21 moved 0.4865 m with zero command crossover
+and negligible/zero other-robot displacement. Both saved-map identities differed,
+TF/map/goal isolation passed, and both navigation statuses were 4 (succeeded).
+Evidence is under `~/studica_ws/log/dual-acceptance-20261202-retry` and
+`~/studica_ws/log/production-20261202-tests.log`. The first wrapper attempt had
+successful fixture reports but a wrapper execution error after its shell lint
+annotation was edited during execution; the complete rerun passed.
+
+The simulation tests use the existing PC overlay; the new changes do not modify
+the simulation runtime. This is not a fresh native build or hardware acceptance.
+No GitHub workflow was dispatched or published. The PC is x86_64 and lacks a
+native ARM64 worker and bootable disposable ARM64 image; real loader, systemd and
+power-interruption qualification, repository snapshots and signed promotion remain
+open. See [production checklist](PRODUCTION_CHECKLIST.md).
+No robot access, deployment, RoboHiTec changes, commits or pushes occurred.

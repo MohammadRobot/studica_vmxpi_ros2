@@ -12,11 +12,6 @@ import subprocess
 import sys
 import time
 
-import rclpy
-from rclpy.node import Node
-from std_srvs.srv import Trigger
-
-from studica_vmxpi_ros2.msg import PlatformStatus
 from studica_robot_platform.updates import (
     UpdateError,
     complete_activation_cleanup,
@@ -41,6 +36,12 @@ def _wait_disarmed(timeout: float, request_disarm: bool, runtime="managed") -> b
     if runtime == "minimal":
         from studica_robot_platform.minimal_health import observe
         return observe(timeout)[0]
+    # Recovery and artifact inspection must not import the selected ROS runtime.
+    import rclpy
+    from rclpy.node import Node
+    from std_srvs.srv import Trigger
+    from studica_vmxpi_ros2.msg import PlatformStatus
+
     rclpy.init()
     node = Node("studica_update_safety_gate")
     latest = None
