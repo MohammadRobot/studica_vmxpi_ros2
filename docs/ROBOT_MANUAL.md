@@ -12,11 +12,117 @@ this source tree is running on the Pi.
 
 For the December 9 guarded RT spare-card installation, use the
 [production handoff](PRODUCTION_HANDOFF.md). Its hardware runtime remains
-inactive and qualification is pending. The operating commands below apply
-to the earlier classroom installation.
+inactive and qualification is pending. The Wi-Fi section below applies to
+the guarded spare. The numbered operating sections preserve instructions
+for the earlier classroom installation.
 
 See [Stack 4WD robot wiring](ROBOT_WIRING.md) for the recorded power and
 control layout, motor ports and sensor connections.
+
+## Guarded RT spare — Wi-Fi setup and reboot verification
+
+The December 9, 2026 supervised network check used the RT spare card on
+`classroom-01`. Its Raspberry Pi 4 ran Ubuntu 22.04 and the vendor RT
+kernel `5.15.92-rt57-rt+`. The signed first-install release remained
+staged with the factory guard present.
+
+### Connect to Wi-Fi
+
+Keep Ethernet connected during initial setup. On the PC, open an SSH
+session using the robot's Ethernet address. The recorded address was
+`192.168.2.25`.
+
+```bash
+ssh vmx@192.168.2.25
+nmcli device status
+nmcli radio wifi
+nmcli device wifi list ifname wlan0
+sudo nmcli --ask device wifi connect "Admin" ifname wlan0
+ip -4 -br addr show wlan0
+```
+
+Replace `Admin` with the instructor's selected network. Enter the Wi-Fi
+password at the NetworkManager prompt. The observed Wi-Fi address was
+`192.168.2.27/24` with gateway `192.168.2.1`. Addresses are assigned by DHCP
+and may differ on another network.
+
+Verify that the Wi-Fi connection is active and saved for automatic startup:
+
+```bash
+nmcli -f DEVICE,TYPE,STATE,CONNECTION device status
+nmcli -g connection.autoconnect connection show "Admin"
+ip -4 route
+ping -I wlan0 -c 2 -W 2 192.168.2.1
+```
+
+Expect `wlan0` connected, autoconnect `yes` and successful gateway replies.
+Use the actual gateway if it differs from the recorded address.
+
+### Confirm Wi-Fi-only access
+
+From a separate PC terminal, confirm SSH access at the Wi-Fi address before
+unplugging Ethernet from the robot. The following uses the already trusted
+Ethernet SSH host key for the same Pi:
+
+```bash
+ssh -o StrictHostKeyChecking=yes -o HostKeyAlias=192.168.2.25 vmx@192.168.2.27
+```
+
+After verifying access, unplug the robot's Ethernet cable and establish a
+fresh SSH session at the Wi-Fi address. If the connection briefly fails while
+the route changes, retry after the network settles. The test PC had both
+Ethernet and Wi-Fi connected. The robot itself operated solely on Wi-Fi.
+
+On the robot:
+
+```bash
+ip -4 -br addr
+nmcli device status
+ip -4 route
+sudo studica-robot-status
+sudo test -f /etc/studica-factory-uncommissioned && echo "Factory guard present"
+systemctl is-active studica-minimal.service studica-native-qualification.service
+```
+
+The expected state is `UNCOMMISSIONED`, motion authorization false, no
+selected release, the guard present and both services inactive. Ethernet
+has no IPv4 address and the IPv4 default route uses `wlan0`.
+
+### Reboot and verify automatic reconnection
+
+With the robot stationary and guarded, confirm that the normal and
+qualification runtimes are inactive and there is no update or maintenance
+transaction in progress before rebooting. Record the boot ID and reboot
+from the established SSH session:
+
+```bash
+cat /proc/sys/kernel/random/boot_id
+sudo systemctl reboot
+```
+
+The SSH connection closes. After the Pi boots, reconnect at the observed
+Wi-Fi address and repeat the network and guarded-state checks. Confirm that
+the boot ID has changed.
+
+| December 9 verification | Observed result |
+|---|---|
+| Wi-Fi association after reboot | `Admin`, automatically connected |
+| Wi-Fi IPv4 address | `192.168.2.27/24` |
+| Default route | DHCP via `192.168.2.1` on `wlan0` |
+| Ethernet | No IPv4 address; cable disconnected |
+| Gateway ping | Passed |
+| SSH | Successful using the existing trusted host key |
+| Boot evidence | New boot ID; verification at 22.57 seconds of uptime |
+| Factory status service | Active |
+| Minimal and qualification services | Inactive |
+| Factory guard and selected release | Guard present, no selected release |
+| Robot status | `UNCOMMISSIONED`, motion authorization false, privileged status issues empty |
+
+This verifies a Wi-Fi-only software reboot of the guarded spare. Native
+physical qualification and the separate cold-boot production acceptance
+campaign remain pending.
+
+## Historical classroom operating instructions
 
 The Pi runs hardware, sensors and odometry. The PC runs RViz, joystick, SLAM and
 Nav2. Remote driving, live RViz data, map saving and navigation movement have been
