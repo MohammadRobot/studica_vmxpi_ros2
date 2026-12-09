@@ -12,8 +12,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent / 'fixtures'))
 from first_install import run_probe  # noqa: E402
 from studica_robot_platform.commissioning_trial import (  # noqa: E402
-    CONFIG_FILES, FIXTURE, MAINTENANCE, MARKER, PUBLIC_RECEIPT, TRUST, VERSION,
-    CommissioningTrial as FirstInstallFixture,
+    CONFIG_FILES, CommissioningTrial as FirstInstallFixture, FIXTURE, MAINTENANCE, MARKER,
+    PUBLIC_RECEIPT, TRUST, VERSION,
 )
 from first_install_bundle import create_bundle  # noqa: E402
 from studica_robot_platform.updates import UpdateError  # noqa: E402
@@ -156,7 +156,7 @@ def test_guard_loss_during_failed_probe_cannot_claim_rollback(installation):
 
 def test_process_death_after_durable_checking_recovers(installation):
     installation.prepare()
-    program = '''
+    program = """
 from pathlib import Path
 import sys
 import time
@@ -167,7 +167,7 @@ def pause(program, boot_id):
     time.sleep(120)
 
 CommissioningTrial(Path(sys.argv[1])).check_boot(sys.argv[2], pause)
-'''
+"""
     with subprocess.Popen([sys.executable, '-B', '-c', program, str(installation.root), FIRST],
                           cwd=Path(__file__).resolve().parents[1], stdout=subprocess.PIPE,
                           text=True) as child:

@@ -12,7 +12,7 @@ from .commissioning_spare import (
     _link_is, _locked_root, _qualified_release,
 )
 from .spare_staging import BOOT_ID, _require_guarded_boot
-from .updates import SHA256, VERSION, UpdateError, _atomic_json, _sync_directory, sha256_file
+from .updates import SHA256, UpdateError, VERSION, _atomic_json, _sync_directory, sha256_file
 
 
 SCHEMA = 'studica.ssh-commissioning/1'
@@ -40,12 +40,12 @@ def _active_invocation(unit):
 
 def _readiness(root, version, domain):
     install = root / 'opt/studica/releases' / version / 'install'
-    command = '''set -e
+    command = """set -e
 source /opt/ros/humble/setup.bash
 source "$1/setup.bash"
 export ROS_DOMAIN_ID="$2" RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=0
 exec /usr/bin/python3 -B "$1/lib/studica_vmxpi_ros2/studica_minimal_status.py" --timeout 25
-'''
+"""
     outcome = subprocess.run(
         ['/bin/bash', '-c', command, 'studica-readiness', str(install), str(domain)],
         env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/root',

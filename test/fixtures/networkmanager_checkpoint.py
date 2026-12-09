@@ -1,4 +1,5 @@
-"""Exercise the real NM checkpoint API only in the wrapper's private fixture.
+"""
+Exercise the real NM checkpoint API only in the wrapper's private fixture.
 
 All three mode labels refer to synthetic dummy profiles, not real wireless
 connections. The session authorizer and disarmed guard are fixture stubs.

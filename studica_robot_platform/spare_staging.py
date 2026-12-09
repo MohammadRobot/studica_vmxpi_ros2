@@ -19,7 +19,7 @@ from .commissioning_spare import (
     startup_policy_digest,
 )
 from .updates import (
-    MAX_MANIFEST_BYTES, SHA256, VERSION, UpdateError, _atomic_json, _sync_directory,
+    MAX_MANIFEST_BYTES, SHA256, UpdateError, VERSION, _atomic_json, _sync_directory,
     extract_signed_archive, sha256_file, sync_release_tree, verify_manifest,
 )
 

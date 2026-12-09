@@ -28,6 +28,7 @@ def create_server(bind, port, certificate, tls_key, manifest, artifact, public_k
         raise UpdateError('publisher artifact does not match signed manifest')
 
     class Handler(BaseHTTPRequestHandler):
+
         def reply(self, body):
             if self.path == '/manifest.json':
                 size, kind = len(payload), 'application/json'

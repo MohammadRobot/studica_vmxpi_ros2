@@ -1,4 +1,5 @@
-"""Guarded NetworkManager backend candidate, with no implicit system-bus access.
+"""
+Guarded NetworkManager backend candidate, with no implicit system-bus access.
 
 Callers must supply a reviewed profile inventory, verified management authority
 and exclusive disarmed-maintenance guard. No runtime service uses this module.

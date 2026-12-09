@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .commissioning_review import read_json, regular, review
 from .updates import (
-    VERSION, UpdateError, _atomic_json, _sync_directory,
+    UpdateError, VERSION, _atomic_json, _sync_directory,
     canonical_json, sha256_file,
 )
 

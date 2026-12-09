@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from .commissioning_review import read_json, regular, review
 from .commissioning_spare import CURRENT, GUARD, STAGING_RECEIPT, STATE, _locked_root, startup_policy_digest
 from .minimal_runtime import load_config
-from .network_interlock import UPDATE_NAME, MaintenanceInterlock, TransactionError, require_runtime_stopped
+from .network_interlock import MaintenanceInterlock, TransactionError, UPDATE_NAME, require_runtime_stopped
 from .spare_staging import BOOT_ID, SCHEMA as STAGING_SCHEMA, _require_guarded_boot
 from .updates import MAX_MANIFEST_BYTES, SHA256, UpdateError, _atomic_json, _sync_directory, canonical_json, sha256_file
 

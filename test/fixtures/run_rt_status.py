@@ -8,7 +8,7 @@ import shutil
 
 import jsonschema
 
-from run_rt_first_install import child_vm, provision, run, PROVISION
+from run_rt_first_install import PROVISION, child_vm, provision, run
 from verify_rt_review_boot import review_release
 from studica_robot_platform.updates import sha256_file
 
@@ -185,7 +185,7 @@ def main():
         (seed / 'ssh_observe.py').write_text(SSH_OBSERVE)
         (seed / 'studica-status-ssh-fixture.service').write_text(SSH_UNIT)
     shell = PROVISION.split('install -d -m 0700 /etc/studica/first-install-fixture')[0]
-    shell += '''
+    shell += """
 install -d -m 0755 /usr/local/lib/studica-status-fixture
 install -m 0644 /mnt/first-install-seed/observe.py /usr/local/lib/studica-status-fixture/
 install -m 0644 /mnt/first-install-seed/studica-status-fixture.service /etc/systemd/system/
@@ -199,7 +199,7 @@ if test -f /mnt/first-install-seed/status_collect.py; then
 fi
 sync
 echo STUDICA_FIRST_INSTALL_PROVISIONED
-'''
+"""
     (seed / 'provision.sh').write_text(shell)
     disk = args.output / 'seed.ext4'
     with disk.open('xb') as stream:

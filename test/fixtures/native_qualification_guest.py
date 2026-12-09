@@ -31,7 +31,7 @@ PHASE = HERE / 'reboot-permit-id'
 GUARD = ROOT / q.GUARD
 HOLD = ROOT / q.HOLD
 BOOT = (ROOT / BOOT_ID).read_text().strip()
-WORKER = b'''#!/usr/bin/env bash
+WORKER = b"""#!/usr/bin/env bash
 set -eu
 test "$(ls /sys/class/net)" = lo
 test "$(stat -c %a /etc/studica-factory-uncommissioned)" != ''
@@ -40,7 +40,7 @@ test ! -e /opt/studica/current
 case "${STUDICA_RELEASE_ROOT:?}" in */0.0.0-native-qualification-fixture) ;; *) exit 34;; esac
 echo NATIVE_SYNTHETIC_WORKER_STARTED
 exec /usr/bin/sleep 120
-'''
+"""
 
 
 def envelope(key, payload, **extra):

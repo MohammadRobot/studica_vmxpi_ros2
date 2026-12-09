@@ -90,13 +90,13 @@ def check_activation_rejected(candidate, release):
 
 def check_ros_readiness(fixture, install):
     """Use the staged release inside the fixture service's private network."""
-    command = '''unset CYCLONEDDS_URI
+    command = """unset CYCLONEDDS_URI
 source /opt/ros/humble/setup.bash
 source "$1/setup.bash"
 export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=93 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 export ROS_LOG_DIR=/tmp/studica-rt-readiness PYTHONDONTWRITEBYTECODE=1
 exec /usr/bin/python3 -B "$2" "$1/lib/studica_vmxpi_ros2/studica_minimal_status.py"
-'''
+"""
     run = subprocess.run(['/bin/bash', '-ec', command, 'ros-readiness', str(install), str(fixture)],
                          check=False, capture_output=True, text=True, timeout=120)
     require(run.returncode == 0, f'guest readiness probe failed: {run.stderr}')

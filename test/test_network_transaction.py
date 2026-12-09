@@ -29,6 +29,7 @@ class Clock:
 
 class Backend:
     """Internal fake trusted boundary; no real auth, NM or hardware."""
+
     def __init__(self, clock):
         self.clock = clock
         self.mode = 'ethernet'

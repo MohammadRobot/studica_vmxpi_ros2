@@ -96,6 +96,7 @@ def test_https_redirect_rejected(publication, location):
     _, _, cert, key = publication
 
     class Redirect(BaseHTTPRequestHandler):
+
         def do_GET(self):
             self.send_response(302)
             self.send_header('Location', location)

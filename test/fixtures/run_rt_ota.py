@@ -8,7 +8,7 @@ import signal
 
 import pexpect
 
-from run_rt_first_install import child_vm, provision, run, PROVISION
+from run_rt_first_install import PROVISION, child_vm, provision, run
 from studica_robot_platform.updates import sha256_file
 from verify_rt_review_boot import review_release
 
@@ -17,7 +17,7 @@ PATH = '/var/lib/studica/ota-fixture'
 MAINTENANCE = '/opt/studica/maintenance/install'
 INSTALLED_PYTHON = (f'{MAINTENANCE}/local/lib/python3.10/dist-packages:'
                     f'{MAINTENANCE}/lib/studica_vmxpi_ros2')
-SERVICE = f'''[Unit]
+SERVICE = f"""[Unit]
 Description=Disposable synthetic Studica OTA acceptance
 After=studica-factory-status.service studica-ota-recovery.service
 Requires=studica-factory-status.service studica-ota-recovery.service
@@ -39,8 +39,8 @@ StandardError=journal+console
 
 [Install]
 WantedBy=multi-user.target
-'''
-PROBE_SERVICE = f'''[Unit]
+"""
+PROBE_SERVICE = f"""[Unit]
 Description=Synthetic non-actuating OTA probe
 After=studica-ota-recovery.service
 Requires=studica-ota-recovery.service
@@ -56,9 +56,9 @@ PrivateDevices=yes
 PrivateNetwork=yes
 ProtectSystem=strict
 ReadWritePaths={PATH}
-'''
+"""
 
-RECOVERY_SERVICE = f'''[Unit]
+RECOVERY_SERVICE = f"""[Unit]
 Description=Disposable OTA recovery before synthetic runtime admission
 After=studica-factory-status.service
 Requires=studica-factory-status.service
@@ -78,7 +78,7 @@ ProtectSystem=strict
 ReadWritePaths={PATH}
 StandardOutput=journal+console
 StandardError=journal+console
-'''
+"""
 
 
 def boot(args, clone, log_path, boundary='normal', recovering=False):
@@ -157,14 +157,14 @@ def main():
         (seed / f'studica-ota-{name}.service').write_text(contents)
     # Reuse the proven read-only seed provisioning and actual hardware masks.
     shell = PROVISION.split('install -d -m 0700 /etc/studica/first-install-fixture')[0]
-    shell += f'''
+    shell += f"""
 install -d -m 0700 {PATH}
 cp -r /mnt/first-install-seed/code {CODE}
 install -m 0644 /mnt/first-install-seed/studica-ota-*.service /etc/systemd/system/
 ln -s ../studica-ota-fixture.service /etc/systemd/system/multi-user.target.wants/studica-ota-fixture.service
 sync
 echo STUDICA_FIRST_INSTALL_PROVISIONED
-'''
+"""
     (seed / 'provision.sh').write_text(shell)
     disk = args.output / 'seed.ext4'
     with disk.open('xb') as stream:

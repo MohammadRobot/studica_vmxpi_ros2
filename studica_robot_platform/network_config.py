@@ -1,4 +1,5 @@
-"""Offline NetworkManager candidates and classroom identity checks.
+"""
+Offline NetworkManager candidates and classroom identity checks.
 
 No D-Bus, nmcli, process launch, credential storage or activation authority.
 """

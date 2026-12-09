@@ -1,4 +1,5 @@
-"""Development-only network transaction coordinator.
+"""
+Development-only network transaction coordinator.
 
 A trusted, separately qualified backend must enforce the maintenance/disarmed
 hold, transport authentication, the candidate ingress proof and scoped NM
@@ -41,7 +42,8 @@ def private_regular(path):
 
 
 class NetworkTransaction:
-    """Serialize one reviewed network-mode trial per private state directory.
+    """
+    Serialize one reviewed network-mode trial per private state directory.
 
     Backend contract (all calls bounded and failures raised):
       authorize(session, action, mode, transaction_id) -> instructor principal
@@ -303,7 +305,7 @@ class NetworkTransaction:
                 return self._rollback(state)
 
     def tick(self):
-        """Internal timer: resolve expiration or lost trial; no session required."""
+        """Resolve expiration or a lost trial from the internal timer."""
         with self._locked():
             state = self._read()
             trial = state['pending']
@@ -321,7 +323,7 @@ class NetworkTransaction:
                 return state
 
     def recover(self):
-        """Internal startup: abandon all unfinished trials, restore durable mode."""
+        """Abandon unfinished trials and restore the durable mode at startup."""
         with self._locked():
             state = self._read()
             with self._maintenance():
