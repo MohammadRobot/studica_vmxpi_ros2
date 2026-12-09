@@ -6,9 +6,14 @@ domain-78 installation record; it does not migrate the running robot.
 
 Runtime record 2026-09-30; documentation reviewed 2026-11-10 · Ubuntu 22.04 · ROS 2 Humble · Gazebo Harmonic
 
-The newer [local engineering candidate](ROS2_DEVELOPER_GUIDE.md) is not deployed.
+The [2026-11-10 local engineering candidate](ROS2_DEVELOPER_GUIDE.md) was recorded before the later guarded RT staging work.
 The instructions below describe the recorded classroom install, not proof that
 this source tree is running on the Pi.
+
+For the December 9 guarded RT spare-card installation, use the
+[production handoff](PRODUCTION_HANDOFF.md). Its hardware runtime remains
+inactive and qualification is pending. The operating commands below apply
+to the earlier classroom installation.
 
 The Pi runs hardware, sensors and odometry. The PC runs RViz, joystick, SLAM and
 Nav2. Remote driving, live RViz data, map saving and navigation movement have been

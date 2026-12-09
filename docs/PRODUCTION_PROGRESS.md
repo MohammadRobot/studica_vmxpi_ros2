@@ -595,3 +595,22 @@ in the test copy. All 175 focused local tests passed. Evidence is in
 
 See [Raspberry Pi SD image](FACTORY_IMAGE.md#raspberry-pi-sd-image) for the
 kernel, image provenance and remaining physical qualification.
+
+## Studica RT review, qualification staging and CI — 2026-12-04 to 2026-12-09
+
+The vendor RT base replaced the earlier Pi candidate after the physical boot
+issue. Subsequent review images added headless startup, login and SSH,
+immutable first-install inventories, signed HTTPS OTA and read-only status.
+The first-install successor and separately signed stationary launcher kit
+were staged over SSH on the existing guarded spare card. A distinct permit
+public key was provisioned and verified; the physical permit and launcher
+execution remain pending the independently reviewed isolation evidence.
+
+The implementation was published in `88275cf`. CI-only lint and
+developer-example DDS isolation failures were corrected in `76c7b85`.
+Both ROS CI jobs and concurrent simulation/SLAM/navigation acceptance
+passed in [GitHub run 48346257732](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/48346257732).
+
+The [production handoff](PRODUCTION_HANDOFF.md) consolidates the current
+source revision, exact staged artifact, physical observations, signature
+and acceptance evidence, and the operator's remaining work.

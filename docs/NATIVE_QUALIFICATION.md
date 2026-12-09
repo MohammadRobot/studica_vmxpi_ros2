@@ -119,7 +119,8 @@ for the evidence.
     studica-robot-status
     sudo cat /opt/studica/.spare-staging/receipt.json
     sudo sha256sum "$release_dir/SHA256SUMS" /opt/studica/maintenance/SHA256SUMS
-    systemctl show -p ActiveState studica-minimal.service
+    sudo cat /opt/studica/stationary-qualification/staging-receipt.json
+    systemctl show -p ActiveState studica-minimal.service studica-native-qualification.service
   ' | tee "$evidence/preflight.txt"
   printf 'Evidence saved in %s\n' "$evidence"
 )
@@ -148,20 +149,26 @@ watchdog and network-loss trials require their own reviewed test setup.
 
 ### Run a stationary session
 
-Use a reviewed maintenance installation that includes
-`studica_native_qualification.py`. The staged review artifact listed
-above predates the launcher. Complete the build and maintenance review
-before provisioning the launcher or its trust keys on the spare card.
+The December 9 [staging record](PRODUCTION_HANDOFF.md#release-and-physical-spare-card-history)
+confirms that the signed launcher kit is installed separately at
+`/opt/studica/stationary-qualification` on the guarded spare.
+The application archive predates the launcher. The existing application
+and detached maintenance inventories were preserved. The candidate review
+and separate permit public keys have been provisioned and verified.
+The physical launcher remains untested and no permit has been issued.
 
 1. Have the technician verify and document physical motor-power isolation
    with the VMXPi logic powered. Secure the chassis and leave Start
    released. Record a SHA-256 digest of the signed-off isolation evidence.
-2. Under the approved provisioning procedure, install the distinct
+2. Under the approved provisioning procedure, verify the distinct
    root-controlled Ed25519 public keys at
    `/etc/studica/qualification-release-review.pem` for the candidate's
    manifest and `/etc/studica/qualification-public.pem` for test permits.
    Keep the reviewer private key off the robot. The production update
-   signing key is reserved for production approval.
+   signing key is reserved for production approval. For this spare the
+   fingerprint and guard checks are recorded in the retained
+   `reviewer-key-provisioning.json` evidence. Verify key custody with the
+   independent reviewer before signing a permit.
 3. From the Humble maintenance environment on the guarded spare, generate
    the unsigned input. Set `manifest` and `artifact` to the absolute
    paths of the exact signed manifest and archive. Set `isolation_sha`
@@ -169,17 +176,20 @@ before provisioning the launcher or its trust keys on the spare card.
    operator and independent reviewer's identifiers.
 
    ```bash
-   maint=/opt/studica/maintenance/install
-   launcher=(sudo /usr/bin/env "PYTHONPATH=$maint/local/lib/python3.10/dist-packages"
-     /usr/bin/python3 -B "$maint/lib/studica_vmxpi_ros2/studica_native_qualification.py")
+   kit=/opt/studica/stationary-qualification
+   manifest="$kit/manifest.json"
+   artifact="$kit/candidate.tar.gz"
+   launcher=(sudo /usr/bin/env "PYTHONPATH=$kit"
+     /usr/bin/python3 -B "$kit/scripts/studica_native_qualification.py")
    "${launcher[@]}" prepare \
      --manifest "$manifest" --artifact "$artifact" \
      --operator operator-id --reviewer reviewer-id \
      --isolation-evidence-sha256 "$isolation_sha" --duration-seconds 120 > permit-input.json
    ```
 
-   Set `maint` to the verified launcher installation prefix if it differs
-   from this maintenance path.
+   This source-only layout is the verified staging location for this
+   particular spare card. Future packaged maintenance installations must
+   use their reviewed Python module and executable paths.
 
 4. On the reviewer's workstation, check the device, current boot ID,
    recorded isolation evidence and digests. Sign the canonical input with

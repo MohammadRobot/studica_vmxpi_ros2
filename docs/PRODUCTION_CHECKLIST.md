@@ -1,10 +1,13 @@
 # Remaining production checklist
 
-Reviewed on 2026-12-03. Prior CI-verified baseline: platform `fbba1e9`, driver
-`c74b1fa`, monitor `e5e8c3f`. This source increment includes the offline
-preparation, packaging and concurrent simulation CI changes. No current robot parity, deployment or qualification is
-claimed. This checklist supersedes older *remaining work* lists without erasing
-historical test records.
+Updated through 2026-12-09. Latest CI-verified platform source is
+`76c7b85`. The [production handoff](PRODUCTION_HANDOFF.md) records the
+guarded physical spare-card staging, its exact artifact identities and
+the limits of the local and CI evidence. The staged review release remains
+`UNCOMMISSIONED`; native qualification and source-to-runtime parity
+are still open. This checklist preserves historical test records.
+The earlier CI baseline was platform `fbba1e9`, driver `c74b1fa`,
+and monitor `e5e8c3f`.
 
 Follow the [ROS 2 Humble engineering baseline](ROS2_DEVELOPER_GUIDE.md#ros-2-humble-engineering-baseline) for source, public interfaces and validation throughout the remaining work.
 
@@ -183,6 +186,17 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
   enforcement, replay refusal, interruption cleanup and reboot recovery after
   abrupt launcher termination. The guest returned to `UNCOMMISSIONED`
   with no selected release or active test service.
+- [x] Sign and stage the stationary qualification kit over host-key-verified
+  SSH on the physical spare card without reflashing. Verify the signed kit
+  and existing inventories before publishing the separate launcher directory,
+  with the factory guard present and both runtime services inactive.
+- [x] Provision and verify the distinct permit public key on the spare card.
+  Keep the private key in protected PC storage. No run permit has been
+  issued and the launcher has never been started on the physical robot.
+  See [staging and trust evidence](PRODUCTION_HANDOFF.md#release-and-physical-spare-card-history).
+- [ ] Obtain the technician-signed isolation record and independent reviewer
+  approval for the exact physical setup before issuing a stationary permit.
+  The currently recorded DIO8-only E-stop is insufficient by itself.
 - [ ] Approve the native qualification procedure and production signer for
   the exact RT candidate. Perform the first supervised physical boot with
   independent motor-power isolation, verify `READY_DISARMED` and repeat
@@ -197,6 +211,11 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
   ([GitHub run](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/46877180016));
   both uploaded fixture reports passed, with zero command crossover and both
   separate navigation goals successful.
+- [x] Resolve ROS CI failures from `88275cf` in published commit `76c7b85`.
+  Verify the full Flake8/Pep257 checks and isolate the developer example cases
+  into separate DDS domains. Both GitHub jobs and concurrent simulation,
+  SLAM and navigation acceptance passed in
+  [run 48346257732](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/48346257732).
 - [ ] Wire the reviewed backend to a least-privilege credential/transport
   service and certificate lifecycle. Qualify actual radio switching, AP
   forwarding, firewall and recovery on the complete target image.

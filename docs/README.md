@@ -41,6 +41,8 @@ one-worker ARM64 compilation without Docker.
 
 ## Current local implementation
 
+- [Production handoff](PRODUCTION_HANDOFF.md): consolidated release, spare-card staging, qualification and CI evidence through December 9.
+- [Remaining production checklist](PRODUCTION_CHECKLIST.md): open hardware and rollout gates.
 - [Production progress](PRODUCTION_PROGRESS.md): configuration composition and remaining gates.
 - [RoboHiTec handoff](ROBOHITEC_HANDOFF.md): proposed configuration contract and fixtures.
 

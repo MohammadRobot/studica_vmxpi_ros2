@@ -5,15 +5,10 @@ Learn ROS 2 in simulation first. Lab 1 introduces terminal skills; `class_4wd` s
 
 ## Local engineering candidate — [production checklist](docs/PRODUCTION_CHECKLIST.md)
 
-The [2026-11-12 production progress](docs/PRODUCTION_PROGRESS.md) adds offline
-device/profile/calibration composition and a [RoboHiTec contract handoff](docs/ROBOHITEC_HANDOFF.md).
-
-The 2026-11-10 implementation is **local and undeployed**. See the
-[developer guide](docs/ROS2_DEVELOPER_GUIDE.md),
-[minimal boot/update candidate](docs/MINIMAL_RUNTIME.md) and
-[audit with remaining qualification gates](docs/ROS2_AUDIT_2026-11-10.md).
-The deployment observations below describe the earlier recorded installation;
-they do not establish parity with this source tree.
+The [December 9 production handoff](docs/PRODUCTION_HANDOFF.md) records the signed RT spare-card release, stationary launcher and passing CI at `76c7b85`.
+The spare remains guarded and `UNCOMMISSIONED`, with its hardware runtime inactive. The physical commands below describe the historical classroom installation.
+See the [production progress](docs/PRODUCTION_PROGRESS.md) and [RoboHiTec handoff](docs/ROBOHITEC_HANDOFF.md) for the configuration and integration work.
+The [developer guide](docs/ROS2_DEVELOPER_GUIDE.md), [minimal boot/update candidate](docs/MINIMAL_RUNTIME.md) and [November 10 audit](docs/ROS2_AUDIT_2026-11-10.md) preserve the earlier engineering record and outstanding gates.
 
 ## Robot manual — start here
 
@@ -28,11 +23,11 @@ Use the [complete operator manual](docs/ROBOT_MANUAL.md) for copy/paste commands
 
 As of 2026-09-30, native hardware, lifted-wheel control, remote keyboard control
 and live PC RViz sensor reception have been tested. Physical SLAM/Nav2 have been exercised in supervised tests;
-full production qualification remains incomplete. The installed robot currently uses a
+full production qualification remains incomplete. That recorded installation used a
 native base plus a tested monitor overlay; the manual identifies both paths.
 Use the pinned dependencies; an older workspace may not match that build.
 
-## One PC terminal for the current robot
+## One PC terminal for the historical classroom installation
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -46,10 +41,11 @@ ros2 launch studica_vmxpi_ros2 remote.launch.py mode:=drive
 ```
 
 These mutually exclusive PC modes open RViz with joystick, SLAM, or Nav2.
-The robot runs one common runtime at power-on; no SSH mode switching is needed. Local Reset/Start is still required.
+The recorded classroom installation ran one common runtime at power-on; no SSH mode switching was needed. Local Reset/Start remained required.
 See [setup, stop procedure and power-on limitation](docs/ROBOT_MANUAL.md#2-power-on-the-robot).
-The classroom native runtime starts at power-on with motion disabled; physical
-Reset/Start remains required. Full production qualification remains pending.
+That classroom native runtime started at power-on with motion disabled.
+The guarded RT spare currently awaits the separately reviewed qualification
+procedure described in the production handoff.
 
 ## What you will learn
 
