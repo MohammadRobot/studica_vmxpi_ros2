@@ -15,6 +15,9 @@ For the December 9 guarded RT spare-card installation, use the
 inactive and qualification is pending. The operating commands below apply
 to the earlier classroom installation.
 
+See [Stack 4WD robot wiring](ROBOT_WIRING.md) for the recorded power and
+control layout, motor ports and sensor connections.
+
 The Pi runs hardware, sensors and odometry. The PC runs RViz, joystick, SLAM and
 Nav2. Remote driving, live RViz data, map saving and navigation movement have been
 confirmed during supervised testing. Full production acceptance remains pending.

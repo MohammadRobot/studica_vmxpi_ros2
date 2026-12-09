@@ -19,6 +19,9 @@ isolation device under the [training procedure](PHYSICAL_TRAINING.md#revised-tra
 Studica documents that Titan can supply VMXPi through its accessory
 power output. [Studica Titan Quad power documentation](https://docs.wsr.studica.com/en/latest/docs/Titan/titan.html)
 
+Use the [robot wiring reference](ROBOT_WIRING.md) when recording the
+as-built electrical drawing and reviewing the motor-power isolation path.
+
 ## Verify independent motor-power stopping
 
 The technician handles all electrical access, isolation and measurement.
