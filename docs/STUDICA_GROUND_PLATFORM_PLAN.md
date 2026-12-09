@@ -84,6 +84,15 @@ qualification remains open.
 
 ### 2. Network and management infrastructure
 
+The [offline network configuration](NETWORK_CONFIGURATION.md) now validates
+identity/domain, renders three inactive candidates, checks classroom conflicts
+and optionally binds network review to the factory overlay. The
+[network switch coordinator](NETWORK_SWITCH_RECOVERY.md) now has durable
+rollback handling and isolated dummy-link checkpoint evidence. Live provisioning,
+actual radio switching and live authenticated management remain pending. The
+[guarded backend and instructor boundary](NETWORK_BACKEND.md) now provides
+private credential preparation, reviewed D-Bus switching and mTLS primitives.
+
 - Provide three provisioned connection modes: Ethernet (DHCP/reservation;
   reviewed static configuration when needed), Wi-Fi client (existing router),
   and robot AP/hotspot (direct setup or fallback).

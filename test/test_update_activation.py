@@ -126,8 +126,22 @@ def test_boot_recovery_does_not_source_the_candidate_release():
     root = Path(__file__).resolve().parents[1]
     unit = (root / 'deployment/minimal/studica-minimal-recovery.service').read_text()
     command = next(line for line in unit.splitlines() if line.startswith('ExecStart='))
-    assert '/opt/studica/maintenance/install/setup.bash' in command
-    assert '/opt/studica/current' not in command
+    assert command == ('ExecStart=/usr/bin/python3 -B -s '
+                       '/opt/studica/maintenance/install/lib/studica_vmxpi_ros2/'
+                       'studica_update_agent.py --runtime minimal recover')
+    assert ('Environment=PYTHONPATH=/opt/studica/maintenance/install/'
+            'local/lib/python3.10/dist-packages') in unit
+    assert 'WorkingDirectory=/' in unit.splitlines()
+    assert 'TimeoutStartSec=30' in unit.splitlines()
+    assert 'ConditionPathExists=!/etc/studica-factory-uncommissioned' in unit.splitlines()
+    assert '/opt/studica/current' not in unit
+    network = (root / 'deployment/minimal/studica-network-recovery.service').read_text()
+    assert ('ExecStart=/usr/bin/python3 -B -s -m '
+            'studica_robot_platform.network_runtime') in network.splitlines()
+    assert ('Environment=PYTHONPATH=/opt/studica/maintenance/install/'
+            'local/lib/python3.10/dist-packages') in network
+    assert 'TimeoutStartSec=45' in network.splitlines()
+    assert 'ConditionPathExists=!/etc/studica-factory-uncommissioned' in network.splitlines()
 
 
 @pytest.mark.parametrize('active', ['active', 'activating', 'deactivating', 'unknown', ''])

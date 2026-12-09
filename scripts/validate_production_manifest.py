@@ -18,6 +18,7 @@ GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
 REQUIRED_APT_PACKAGES = {
     "bluez",
     "network-manager",
+    "python3-gi",
     "openssh-server",
     "ros-humble-backward-ros",
     "ros-humble-ros-base",

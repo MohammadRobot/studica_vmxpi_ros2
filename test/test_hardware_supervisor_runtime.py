@@ -116,6 +116,7 @@ def main():
     executable = prefix / "lib" / "studica_vmxpi_ros2" / "safety_supervisor_node"
     temporary = tempfile.TemporaryDirectory(prefix="studica-maintenance-test-")
     maintenance = Path(temporary.name) / "maintenance"
+    network_hold = Path(temporary.name) / "network-hold"
     process = subprocess.Popen(
         [
             str(executable),
@@ -126,6 +127,8 @@ def main():
             "publish_rate_hz:=50.0",
             "-p",
             f"maintenance_lock_file:={maintenance}",
+            "-p",
+            f"network_maintenance_lock_file:={network_hold}",
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -194,20 +197,21 @@ def main():
         spin_until(node, lambda: node.output.twist.linear.x > 0.01,
                    2.0, publish_enabled_command)
 
-        maintenance.touch()
-        spin_until(node, lambda: node.state == "READY_DISARMED"
-                   and node.reason == "MAINTENANCE_INHIBIT"
-                   and abs(node.output.twist.linear.x) < 1.0e-9,
-                   2.0, publish_enabled_command)
-        maintenance.unlink()
-        spin_for(node, 0.3, publish_enabled_command)
-        assert node.state == "READY_DISARMED"
-        assert abs(node.output.twist.linear.x) < 1.0e-9
-        # Release and a fresh enable are still required after maintenance.
-        spin_until(node, lambda: node.reason == "HARDWARE_READY_LOCAL_ENABLE_OFF",
-                   2.0, lambda: node.safety_publisher.publish(ready))
-        spin_until(node, lambda: node.state == "ARMED", 2.0,
-                   lambda: node.safety_publisher.publish(enabled))
+        for hold in (maintenance, network_hold):
+            hold.touch()
+            spin_until(node, lambda: node.state == "READY_DISARMED"
+                       and node.reason == "MAINTENANCE_INHIBIT"
+                       and abs(node.output.twist.linear.x) < 1.0e-9,
+                       2.0, publish_enabled_command)
+            hold.unlink()
+            spin_for(node, 0.3, publish_enabled_command)
+            assert node.state == "READY_DISARMED"
+            assert abs(node.output.twist.linear.x) < 1.0e-9
+            # Release and a fresh enable are still required after maintenance.
+            spin_until(node, lambda: node.reason == "HARDWARE_READY_LOCAL_ENABLE_OFF",
+                       2.0, lambda: node.safety_publisher.publish(ready))
+            spin_until(node, lambda: node.state == "ARMED", 2.0,
+                       lambda: node.safety_publisher.publish(enabled))
 
         spin_until(node, node.disarm_client.service_is_ready, 2.0)
         future = node.disarm_client.call_async(Trigger.Request())

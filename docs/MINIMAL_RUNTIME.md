@@ -18,6 +18,7 @@ restricts automatic startup to a status-only unit until separately commissioned.
 | `deployment/minimal/minimal.env.example` | `/etc/studica/minimal.env`: matching domain and DDS environment |
 | `deployment/minimal/studica-minimal.service` | Hardware runtime, bounded restarts, no dependency on network-online |
 | `deployment/minimal/studica-minimal-recovery.service` | Recover interrupted activation before hardware startup |
+| `deployment/minimal/studica-network-recovery.service` | Recover a pending network switch before hardware startup |
 | `deployment/minimal/studica-minimal-activate@.service` | Explicit instructor-triggered update candidate |
 | `/etc/studica/profiles` | Persistent calibrated profiles outside replaceable releases |
 | `/opt/studica/releases/<version>` | Immutable, verified ARM64 releases |
@@ -79,19 +80,41 @@ stationary maintenance procedure. The online gate intentionally rejects a runtim
 without the maintenance-lock parameter. Development bundles remain marked
 `DO_NOT_ACTIVATE`; this work does not promote them to signed production releases.
 
+## Network maintenance and recovery
+
+The minimal runtime takes a shared lock on
+`/var/lib/studica/network-runtime.lock` before starting ROS and holds it across
+exec. Network changes require the exclusive lock and a stopped systemd runtime.
+The manager creates and syncs the persistent network hold before switching.
+The hardware supervisor inhibits motion whenever that hold is present and
+requires a fresh local enable after it clears. Signed release activation uses
+the same lock when claiming its own maintenance marker.
+
+When the network hold survives a reboot, the network recovery service starts
+from the independent maintenance install before the hardware runtime. It
+reconciles the journal with the reviewed NetworkManager profiles and clears
+the hold after it verifies the confirmed connection and saves the terminal
+journal. A failed recovery blocks runtime startup and retains the hold.
+Ordinary startup with no pending hold continues without waiting for network
+connectivity. See [network switch recovery](NETWORK_SWITCH_RECOVERY.md).
+
 ## Independent recovery environment
 
-The candidate recovery unit sources `/opt/studica/maintenance/install/setup.bash`,
-not the selected application release. Provision a separately verified native
-ARM64 maintenance install with the update agent, its Python modules and ROS message
-libraries before enabling the unit. Keep it outside the current-release switch
-and update it only through a separately reviewed maintenance procedure. It must
-support the activation journal schema used by the application release.
+The minimal release and network recovery units invoke OS Python directly from
+the detached maintenance install. The Jammy/Humble merged install provides
+`local/lib/python3.10/dist-packages/studica_robot_platform` and the update agent
+under `lib/studica_vmxpi_ros2`. Recovery uses that explicit Python path, disables
+user-site imports and avoids sourcing ROS setup files or starting the ROS CLI.
+The existing 30-second release and 45-second network timeouts are retained.
+Provision a separately verified ARM64 maintenance install before enabling the
+units. Keep it outside the current-release switch and update it through a
+separately reviewed maintenance procedure. It must support the activation
+journal schema used by the application release.
 
-A missing maintenance prefix fails startup; there is no fallback to the broken
-candidate. The host Humble underlay and OS remain dependencies, so this is not
-recovery from OS/storage failure. Test the actual clean-image unit and corrupted
-candidate scenarios before claiming boot recovery is qualified.
+A missing maintenance prefix fails startup. Recovery depends on OS Python,
+the installed Python libraries and persistent storage. The hardware runtime
+still depends on the Humble underlay. Test the actual clean-image units and
+corrupted candidate scenarios before claiming boot recovery is qualified.
 
 Recovery refuses an active or unknown runtime state, symlink locks, and locks
 without a matching journal transaction ID. Unexplained or legacy empty locks remain

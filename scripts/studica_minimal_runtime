@@ -2,8 +2,10 @@
 # Candidate runtime. Configuration and calibration live outside the release.
 set -eo pipefail
 release_root="${STUDICA_RELEASE_ROOT:-/opt/studica/current}"
+# The selected release is immutable, including during configuration-only checks.
+export PYTHONDONTWRITEBYTECODE=1
 source /opt/ros/humble/setup.bash
 source "${release_root}/install/setup.bash"
 export LD_LIBRARY_PATH="/usr/local/lib/vmxpi:${release_root}/vendor/ydlidar_sdk/lib:${LD_LIBRARY_PATH:-}"
 export STUDICA_PROFILE_ROOT=/etc/studica/profiles
-exec python3 -m studica_robot_platform.minimal_runtime "$@"
+exec python3 -B -m studica_robot_platform.minimal_runtime "$@"

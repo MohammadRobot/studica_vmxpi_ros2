@@ -43,7 +43,24 @@ class FactoryRootTest(unittest.TestCase):
         return assemble(output, INPUTS / 'device.example.json', INPUTS / 'calibration.example.json',
                         kwargs.get('model', 'stack_4wd'), application.output,
                         kwargs.get('application_commit', COMMIT), maintenance.output,
-                        kwargs.get('maintenance_commit', COMMIT))
+                        kwargs.get('maintenance_commit', COMMIT), network=kwargs.get('network'),
+                        studica_rt_headless=kwargs.get('studica_rt_headless', False))
+
+    def test_rt_headless_policy_masks_only_the_legacy_service(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            app, maintenance = self.fixture(root)
+            output = root / 'headless'
+            receipt = self.assemble(output, app, maintenance, studica_rt_headless=True)
+            units = output / 'etc/systemd/system'
+            self.assertEqual(receipt['studica_rt_headless_unit_masks'], ['brltty.service'])
+            self.assertEqual(os.readlink(units / 'brltty.service'), '/dev/null')
+            self.assertFalse(os.path.lexists(units / 'systemd-udev-settle.service'))
+            self.assertFalse(os.path.lexists(units / 'systemd-udevd.service'))
+            generic = root / 'generic'
+            receipt = self.assemble(generic, app, maintenance)
+            self.assertNotIn('studica_rt_headless_unit_masks', receipt)
+            self.assertFalse(os.path.lexists(generic / 'etc/systemd/system/brltty.service'))
 
     def test_independent_artifacts_and_status_only_boot(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -68,6 +85,17 @@ class FactoryRootTest(unittest.TestCase):
                  '--root', str(output)], env={'PATH': '/usr/bin:/bin'},
                 capture_output=True, text=True, check=True, timeout=5)
             self.assertEqual(json.loads(process.stdout)['state'], 'UNCOMMISSIONED')
+            status_command = output / 'usr/local/bin/studica-robot-status'
+            snapshot = subprocess.run(
+                ['/usr/bin/python3', '-B', str(status_command), '--root', str(output)],
+                env={'PATH': '/usr/bin:/bin'}, capture_output=True, text=True, check=True, timeout=5)
+            report_status = json.loads(snapshot.stdout)
+            self.assertEqual(report_status['state'], 'UNCOMMISSIONED')
+            self.assertEqual(report_status['identity']['domain_id'], 78)
+            self.assertEqual(report_status['release']['factory_version_declared'], RELEASE_VERSION)
+            self.assertFalse(report_status['motion_authorized'])
+            self.assertIsNone(report_status['runtime']['ready_disarmed'])
+
             self.assertTrue((output / 'etc/studica-factory-uncommissioned').is_file())
             for name in ('studica-minimal.service', 'studica-minimal-recovery.service',
                          'studica-minimal-activate@.service'):
@@ -76,10 +104,27 @@ class FactoryRootTest(unittest.TestCase):
             wants = output / 'etc/systemd/system/multi-user.target.wants'
             self.assertEqual([p.name for p in wants.iterdir()], [STATUS_UNIT])
             self.assertEqual((wants / STATUS_UNIT).readlink(), Path('../' + STATUS_UNIT))
+            status_unit = (output / 'etc/systemd/system' / STATUS_UNIT).read_text()
+            self.assertIn('TimeoutStartSec=30', status_unit.splitlines())
+            self.assertIn('PrivateNetwork=yes', status_unit.splitlines())
+            self.assertIn('DynamicUser=yes', status_unit.splitlines())
             selection = json.loads((output / 'etc/studica/model-selection.json').read_text())
             self.assertEqual(selection['configuration_sha256'], report['configuration_sha256'])
             self.assertFalse(selection['motion_authorized'])
             self.assertEqual(report['maintenance']['source_commit'], COMMIT)
+
+    def test_factory_embeds_network_review_without_installing_connection_profiles(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            app, recovery = self.fixture(root)
+            output = root / 'image'
+            network = ROOT / 'contracts/network-configuration-v1/network.example.json'
+            report = self.assemble(output, app, recovery, network=network)
+            self.assertFalse(report['network_review']['activation_authorized'])
+            self.assertEqual(report['network_review']['device_id'], report['device_id'])
+            self.assertTrue((output / 'etc/studica/network-review/candidates/wifi.nmconnection').is_file())
+            self.assertFalse((output / 'etc/NetworkManager').exists())
+            self.assertEqual(status(output)['state'], 'UNCOMMISSIONED')
 
     def test_boot_fixture_copies_policy_but_replaces_hardware_execution(self):
         with tempfile.TemporaryDirectory() as temporary:

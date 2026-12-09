@@ -84,6 +84,10 @@ class ReleaseFixture:
 
         for relative_path in BUILDER.REQUIRED_ARM64_FILES:
             write_fake_aarch64_elf(self.install / relative_path)
+        for relative_path in BUILDER.REQUIRED_RECOVERY_FILES:
+            path = self.install / relative_path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("# recovery layout fixture\n", encoding="utf-8")
         header = self.install / "include/vendor/example.hpp"
         header.parent.mkdir(parents=True)
         header.write_text("// build-only fixture\n", encoding="utf-8")
@@ -265,6 +269,13 @@ class ReleaseBundleTest(unittest.TestCase):
             fixture = ReleaseFixture(temporary)
             with self.assertRaisesRegex(BUILDER.BundleError, "must not overlap"):
                 fixture.build(fixture.sdk_root)
+
+    def test_missing_detached_recovery_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = ReleaseFixture(temporary)
+            (fixture.install / BUILDER.REQUIRED_RECOVERY_FILES[0]).unlink()
+            with self.assertRaisesRegex(BUILDER.BundleError, "required detached recovery file"):
+                fixture.build()
 
     def test_non_aarch64_binary_and_escaping_symlink_are_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -218,6 +218,11 @@ management are implemented.
 The first VMXPi inactive-staging execution is recorded in
 [Inactive release staging evidence: 2026-08-30](INACTIVE_RELEASE_STAGING_2026-08-30.md).
 
+## Signed HTTPS distribution
+
+See [signed HTTPS updates](OTA_UPDATES.md) for the local publisher, separate
+TLS and signing trust, instructor approval and disposable RT acceptance.
+
 ## Channels and rollout
 
 | Channel | Audience | Promotion requirement |
@@ -250,3 +255,36 @@ The offline signer accepts `--qualification REPORT.json` to include the hardware
 acceptance record in the signed envelope, bound to the unchanged artifact digest.
 This is the managed activation path for a qualified development bundle. See
 [Product runtime](PRODUCT_RUNTIME.md) for required fields and rollout checks.
+
+### Local signing review for the Studica RT image
+
+The 2026-12-04 review archive contains the unchanged application files from
+the sealed Studica v2.2.0 RT factory image. Its metadata identifies the
+captured local source snapshot and cross-build. The package includes an
+SPDX inventory and retains the development channel and activation marker.
+The signed factory receipt binds the image, application, detached
+maintenance inventory, vendor RT kernel and HAL, and source snapshot.
+
+The offline signer produced a release envelope using an ephemeral local
+Ed25519 key. The detached factory receipt uses the same review key. The
+release verifier accepted both signatures and rejected an altered envelope,
+a different public key, a corrupted archive, and activation of the
+unqualified artifact. The host and an isolated ARM64 guest running the vendor
+RT kernel verified the signed archive. The guest also checked the staged
+application and maintenance inventories and the vendor HAL, and reported
+`UNCOMMISSIONED` with no active release. The systemd retry stalled at emulated
+device settling, so final verification ran from an RT guest shell. A fresh
+guest copy loaded four ROS 2 interface type-support libraries and passed
+`studica_minimal_runtime --check` without launching ROS. The sealed image's
+SHA-256 matched after signature testing. The 89 release, recovery, and
+first-install tests passed on the host.
+
+The follow-up [normal boot fixture](FACTORY_BOOT_VM.md#signed-rt-normal-boot-and-recovery)
+reached `multi-user.target` on a disposable copy with the headless RT startup
+mask. The installed verifier again rejected production activation of the exact
+signed archive.
+
+Artifacts and the public review key are in
+`~/studica_ws/release-artifacts/rt-signed-candidate-20261204.EhAEqj/`.
+Production publishing and activation still require exact-artifact hardware
+qualification, reviewed release build provenance and production key custody.

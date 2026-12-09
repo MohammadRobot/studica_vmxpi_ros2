@@ -1,0 +1,16 @@
+[Unit]
+Description=Recover an interrupted Studica network change before hardware startup
+ConditionPathExists=!/etc/studica-factory-uncommissioned
+ConditionPathExists=/var/lib/studica/network-maintenance-in-progress
+After=local-fs.target NetworkManager.service studica-minimal-recovery.service
+Before=studica-minimal.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/
+Environment=PYTHONPATH=/opt/studica/maintenance/install/local/lib/python3.10/dist-packages
+ExecStart=/usr/bin/python3 -B -s -m studica_robot_platform.network_runtime
+TimeoutStartSec=45
+NoNewPrivileges=yes
+UMask=0077

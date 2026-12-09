@@ -71,3 +71,42 @@ binds its catalog/model digest to the configuration digest in
 `model-selection.json`. No new network or runtime mutation API is implemented.
 RoboHiTec integration remains a separate project and retains its observation-only
 contract until reviewed changes are agreed.
+
+
+## Network management contract candidate
+
+The Studica-side [network switch recovery design](NETWORK_SWITCH_RECOVERY.md)
+specifies proposed read/stage/confirm/cancel operations and local recovery.
+This proposal does not change RoboHiTec OS or create an authenticated
+management endpoint. Connection selection is limited to reviewed profiles;
+server-side instructor authentication, ingress proof and a persistent
+disarmed hold must be implemented and qualified before any live mutations.
+
+
+The local [backend and instructor management candidate](NETWORK_BACKEND.md)
+now specifies the concrete mTLS request fields and response, reviewed
+profile fingerprints and stale-generation handling. This is a Studica
+candidate only, not a negotiated or deployed RoboHiTec API. The transport
+listener, persistent maintenance hold and target commissioning are still
+required; the existing RoboHiTec observation-only policy is unchanged.
+
+## Read-only robot status interface — 2026-12-06
+
+The Studica repository now implements the local
+[`studica.robot-status/1` contract](ROBOT_STATUS_INTERFACE.md).
+It provides a fixed, standalone JSON command for future authorized SSH
+observation, independent of ROS and available while factory-inhibited.
+The schema and synthetic fixture live under `contracts/robot-status-v1/`.
+The command distinguishes declared identity, release inventory fingerprints,
+selected release, and bounded systemd observations. It never claims readiness,
+authenticated robot identity, executing artifact verification or motion
+authorization. No RoboHiTec project change, listener, robot deployment or
+factory image rebuild is included; the consumer and transport enrollment
+remain separate work.
+
+The separately maintained RoboHiTec local project now includes a read-only
+status collector and dashboard import consumer. It consumes the exact v1
+schema, compares declared device/domain, and labels imported host observations
+as freshness unknown. It does not automatically connect, configure, enable,
+or deploy anything. Actual authorized device enrollment and transport
+qualification remain pending.

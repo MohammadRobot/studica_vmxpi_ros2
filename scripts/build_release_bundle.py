@@ -44,6 +44,13 @@ REQUIRED_ARM64_FILES = (
     "lib/studica_vmxpi_ros2/vmx_control_node",
     "lib/ydlidar_ros2_driver/ydlidar_ros2_driver_node",
 )
+REQUIRED_RECOVERY_FILES = (
+    "lib/studica_vmxpi_ros2/studica_update_agent.py",
+    "lib/studica_vmxpi_ros2/studica_robot_status.py",
+    "local/lib/python3.10/dist-packages/studica_robot_platform/__init__.py",
+    "local/lib/python3.10/dist-packages/studica_robot_platform/updates.py",
+    "local/lib/python3.10/dist-packages/studica_robot_platform/network_runtime.py",
+)
 VMXPI_SDK_PROFILE = "studica-vmxpi-hal-cpp-content-v1"
 VMXPI_SDK_HEADER = "include/vmxpi/VMXPi.h"
 VMXPI_SDK_LIBRARY = "lib/vmxpi/libvmxpi_hal_cpp.so"
@@ -366,6 +373,10 @@ def validate_install_tree(
             raise BundleError(f"required hardware executable is not executable: {relative_path}")
         if elf_machine(binary.resolve()) != AARCH64_ELF_MACHINE:
             raise BundleError(f"required hardware artifact is not AArch64: {relative_path}")
+
+    for relative_path in REQUIRED_RECOVERY_FILES:
+        if not install_prefix.joinpath(relative_path).is_file():
+            raise BundleError(f"required detached recovery file is missing: {relative_path}")
 
     for relative_path in FORBIDDEN_INSTALL_PATHS:
         if install_prefix.joinpath(relative_path).exists():

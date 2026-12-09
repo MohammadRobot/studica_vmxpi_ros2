@@ -12,7 +12,8 @@ PrivateDevices=yes
 PrivateNetwork=yes
 ProtectSystem=strict
 ProtectHome=yes
-TimeoutStartSec=10
+# The status-only report is independent of motion and may contend with first-boot services.
+TimeoutStartSec=30
 RemainAfterExit=yes
 
 [Install]

@@ -1,0 +1,603 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Studica read-only robot status v1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "studica.robot-status/1"
+    },
+    "evidence_scope": {
+      "enum": [
+        "host_observation",
+        "offline_fixture"
+      ]
+    },
+    "observed_at_unix_ns": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "boot_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "enum": [
+        "UNCOMMISSIONED",
+        "SELECTED_RUNTIME_UNVERIFIED",
+        "BLOCKED"
+      ]
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "device_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "domain_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "profile_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "configuration_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authenticated": {
+          "const": false
+        }
+      },
+      "required": [
+        "device_id",
+        "domain_id",
+        "model_id",
+        "profile_id",
+        "configuration_sha256",
+        "authenticated"
+      ],
+      "additionalProperties": false
+    },
+    "host": {
+      "type": "object",
+      "properties": {
+        "architecture": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kernel": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "architecture",
+        "kernel"
+      ],
+      "additionalProperties": false
+    },
+    "release": {
+      "type": "object",
+      "properties": {
+        "factory_version_declared": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "factory_archive_sha256_declared": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "factory_installed_metadata": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                },
+                "channel": {
+                  "enum": [
+                    null,
+                    "development",
+                    "production"
+                  ]
+                },
+                "source_commit": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "inventory_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "inventory_contents_verified": {
+                  "const": false
+                }
+              },
+              "required": [
+                "version",
+                "channel",
+                "source_commit",
+                "inventory_sha256",
+                "inventory_contents_verified"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selected_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selected_metadata": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                },
+                "channel": {
+                  "enum": [
+                    null,
+                    "development",
+                    "production"
+                  ]
+                },
+                "source_commit": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "inventory_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "inventory_contents_verified": {
+                  "const": false
+                }
+              },
+              "required": [
+                "version",
+                "channel",
+                "source_commit",
+                "inventory_sha256",
+                "inventory_contents_verified"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maintenance_metadata": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$"
+                },
+                "channel": {
+                  "enum": [
+                    null,
+                    "development",
+                    "production"
+                  ]
+                },
+                "source_commit": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{40}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "inventory_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "inventory_contents_verified": {
+                  "const": false
+                }
+              },
+              "required": [
+                "version",
+                "channel",
+                "source_commit",
+                "inventory_sha256",
+                "inventory_contents_verified"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "executing_artifact_sha256": {
+          "type": "null"
+        },
+        "signature_verified": {
+          "const": false
+        }
+      },
+      "required": [
+        "factory_version_declared",
+        "factory_archive_sha256_declared",
+        "factory_installed_metadata",
+        "selected_version",
+        "selected_metadata",
+        "maintenance_metadata",
+        "executing_artifact_sha256",
+        "signature_verified"
+      ],
+      "additionalProperties": false
+    },
+    "runtime": {
+      "type": "object",
+      "properties": {
+        "factory_guard": {
+          "enum": [
+            "present",
+            "absent",
+            "invalid",
+            "unknown"
+          ]
+        },
+        "selection": {
+          "enum": [
+            "selected",
+            "absent",
+            "invalid",
+            "unknown"
+          ]
+        },
+        "services": {
+          "type": "object",
+          "properties": {
+            "studica-factory-status.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-minimal.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-hardware.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-robot.target": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-classroom.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-training-lidar.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-training-camera.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-lidar.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-camera.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-joystick.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-minimal-recovery.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-network-recovery.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-update-recovery.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            },
+            "studica-update.service": {
+              "enum": [
+                null,
+                "active",
+                "inactive",
+                "failed",
+                "activating",
+                "deactivating",
+                "reloading",
+                "maintenance"
+              ]
+            }
+          },
+          "required": [
+            "studica-factory-status.service",
+            "studica-minimal.service",
+            "studica-hardware.service",
+            "studica-robot.target",
+            "studica-classroom.service",
+            "studica-training-lidar.service",
+            "studica-training-camera.service",
+            "studica-lidar.service",
+            "studica-camera.service",
+            "studica-joystick.service",
+            "studica-minimal-recovery.service",
+            "studica-network-recovery.service",
+            "studica-update-recovery.service",
+            "studica-update.service"
+          ],
+          "additionalProperties": false
+        },
+        "ready_disarmed": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "factory_guard",
+        "selection",
+        "services",
+        "ready_disarmed"
+      ],
+      "additionalProperties": false
+    },
+    "qualification": {
+      "const": "unqualified"
+    },
+    "motion_authorized": {
+      "const": false
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 24,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 64
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "evidence_scope",
+    "observed_at_unix_ns",
+    "boot_id",
+    "state",
+    "identity",
+    "host",
+    "release",
+    "runtime",
+    "qualification",
+    "motion_authorized",
+    "issues"
+  ],
+  "additionalProperties": false
+}

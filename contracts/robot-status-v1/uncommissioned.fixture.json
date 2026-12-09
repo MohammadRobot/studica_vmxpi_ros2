@@ -1,0 +1,65 @@
+{
+  "boot_id": null,
+  "evidence_scope": "offline_fixture",
+  "host": {
+    "architecture": null,
+    "kernel": null
+  },
+  "identity": {
+    "authenticated": false,
+    "configuration_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "device_id": "classroom-01",
+    "domain_id": 78,
+    "model_id": "stack_4wd",
+    "profile_id": "stack_4wd"
+  },
+  "issues": [],
+  "motion_authorized": false,
+  "observed_at_unix_ns": null,
+  "qualification": "unqualified",
+  "release": {
+    "executing_artifact_sha256": null,
+    "factory_archive_sha256_declared": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "factory_installed_metadata": {
+      "channel": "development",
+      "inventory_contents_verified": false,
+      "inventory_sha256": "6a102bdeb4d4fd1b60730ad7bb1c1524115649a4dbb407ca3d88771fdee34ab1",
+      "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": "0.1.0-local-ota.14e852ef5a14"
+    },
+    "factory_version_declared": "0.1.0-local-ota.14e852ef5a14",
+    "maintenance_metadata": {
+      "channel": "development",
+      "inventory_contents_verified": false,
+      "inventory_sha256": "6a102bdeb4d4fd1b60730ad7bb1c1524115649a4dbb407ca3d88771fdee34ab1",
+      "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": "0.1.0-local-ota.14e852ef5a14"
+    },
+    "selected_metadata": null,
+    "selected_version": null,
+    "signature_verified": false
+  },
+  "runtime": {
+    "factory_guard": "present",
+    "ready_disarmed": null,
+    "selection": "absent",
+    "services": {
+      "studica-camera.service": null,
+      "studica-classroom.service": null,
+      "studica-factory-status.service": null,
+      "studica-hardware.service": null,
+      "studica-joystick.service": null,
+      "studica-lidar.service": null,
+      "studica-minimal-recovery.service": null,
+      "studica-minimal.service": null,
+      "studica-network-recovery.service": null,
+      "studica-robot.target": null,
+      "studica-training-camera.service": null,
+      "studica-training-lidar.service": null,
+      "studica-update-recovery.service": null,
+      "studica-update.service": null
+    }
+  },
+  "schema": "studica.robot-status/1",
+  "state": "UNCOMMISSIONED"
+}

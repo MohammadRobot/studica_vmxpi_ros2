@@ -10,13 +10,15 @@ import posixpath
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import ssl
 import tarfile
 import tempfile
 import time
 import uuid
 from typing import Any, BinaryIO, Optional
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
+from urllib.request import HTTPSHandler, HTTPRedirectHandler, Request, build_opener
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
@@ -119,12 +121,35 @@ def validate_signed_qualification(report: Any, digest: str) -> None:
         raise UpdateError("signed hardware qualification is incomplete or identifies another artifact")
 
 
-def read_https_json(url: str) -> dict[str, Any]:
+class _RejectRedirect(HTTPRedirectHandler):
+    """Do not allow servers to change signed download endpoints."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise UpdateError("update downloads do not allow redirects")
+
+
+def _open_https(request: Request, timeout: int, ca_file: Optional[Path] = None):
+    try:
+        url = urlsplit(request.full_url)
+        if (url.scheme != "https" or not url.hostname or url.username is not None
+                or url.password is not None or url.fragment):
+            raise UpdateError("update URL must be HTTPS without credentials or fragments")
+        # Access port to reject malformed authorities.
+        _ = url.port
+        context = ssl.create_default_context(cafile=str(ca_file) if ca_file else None)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        opener = build_opener(HTTPSHandler(context=context), _RejectRedirect())
+        return opener.open(request, timeout=timeout)
+    except ValueError as error:
+        raise UpdateError("invalid HTTPS update URL") from error
+
+
+def read_https_json(url: str, ca_file: Optional[Path] = None) -> dict[str, Any]:
     if not url.startswith("https://"):
         raise UpdateError("update manifest URL must use HTTPS")
     try:
         request = Request(url, headers={"User-Agent": "studica-update/1"})
-        with urlopen(request, timeout=20) as response:
+        with _open_https(request, timeout=20, ca_file=ca_file) as response:
             payload = response.read(MAX_MANIFEST_BYTES + 1)
     except (HTTPError, URLError, OSError) as error:
         raise UpdateError(f"cannot download update manifest: {error}") from error
@@ -160,7 +185,8 @@ def _atomic_json(
 
 
 def stage_update(
-    envelope: dict[str, Any], public_key: Path, state_root: Path
+    envelope: dict[str, Any], public_key: Path, state_root: Path,
+    ca_file: Optional[Path] = None,
 ) -> dict[str, Any]:
     """Download and verify an artifact without changing the active release."""
     signed = verify_manifest(envelope, public_key)
@@ -180,7 +206,7 @@ def stage_update(
             signed["artifact_url"], headers={"User-Agent": "studica-update/1"}
         )
         try:
-            response = urlopen(request, timeout=60)
+            response = _open_https(request, timeout=60, ca_file=ca_file)
         except (HTTPError, URLError, OSError) as error:
             raise UpdateError(f"cannot download release artifact: {error}") from error
         digest = hashlib.sha256()
@@ -202,7 +228,7 @@ def stage_update(
             raise UpdateError("release artifact size does not match manifest")
         if digest.hexdigest() != signed["artifact_sha256"]:
             raise UpdateError("release artifact SHA-256 does not match manifest")
-        (staging / "manifest.json").write_bytes(canonical_json(envelope) + b"\n")
+        _atomic_json(staging / "manifest.json", envelope)
         status = {
             "schema_version": 1,
             "version": version,
@@ -265,6 +291,52 @@ def _safe_member(member: tarfile.TarInfo, release_root: str) -> None:
             raise UpdateError(f"archive link leaves release: {name}")
 
 
+def extract_signed_archive(artifact: Path, extraction: Path, signed: dict[str, Any]) -> Path:
+    """Extract a verified payload into private scratch without authorizing activation."""
+    release_root = signed["release_root"]
+    snapshot = extraction / "verified.tar.gz"
+    with artifact.open("rb") as source, snapshot.open("xb") as target:
+        size = 0
+        while True:
+            block = source.read(1024 * 1024)
+            if not block:
+                break
+            size += len(block)
+            if size > signed["artifact_bytes"]:
+                raise UpdateError("staged artifact exceeds signed size")
+            target.write(block)
+    if size != signed["artifact_bytes"] or sha256_file(snapshot) != signed["artifact_sha256"]:
+        raise UpdateError("staged artifact changed after verification")
+    with tarfile.open(snapshot, "r:gz") as archive:
+        members = archive.getmembers()
+        expanded_size = sum(item.size for item in members)
+        if len(members) > 100_000 or expanded_size > 4 * MAX_ARTIFACT_BYTES:
+            raise UpdateError("release archive expands beyond accepted limits")
+        for member in members:
+            _safe_member(member, release_root)
+        names = [str(PurePosixPath(member.name)) for member in members]
+        if len(set(names)) != len(names):
+            raise UpdateError("archive contains duplicate paths")
+        links = {str(PurePosixPath(member.name)) for member in members
+                 if member.issym() or member.islnk()}
+        if any(str(parent) in links for member in members for parent in PurePosixPath(member.name).parents):
+            raise UpdateError("archive entry traverses a link")
+        # Python 3.10 has no extraction_filter; validation above is mandatory.
+        archive.extractall(extraction, members=members)
+    return extraction / release_root
+
+
+def sync_release_tree(root: Path) -> None:
+    """Flush files and directory entries before publishing a release."""
+    for directory, _, files in os.walk(root, topdown=False):
+        for name in files:
+            path = Path(directory) / name
+            if not path.is_symlink():
+                with path.open("rb") as stream:
+                    os.fsync(stream.fileno())
+        _sync_directory(Path(directory))
+
+
 def extract_verified_release(
     version: str, state_root: Path, releases_root: Path, public_key: Path
 ) -> Path:
@@ -284,38 +356,8 @@ def extract_verified_release(
         raise UpdateError("release already exists; refusing to trust or overwrite existing contents")
     releases_root.mkdir(parents=True, exist_ok=True)
     extraction = Path(tempfile.mkdtemp(prefix=f".{version}.", dir=releases_root))
-    release_root = signed["release_root"]
     try:
-        snapshot = extraction / "verified.tar.gz"
-        with artifact.open("rb") as source, snapshot.open("xb") as target:
-            size = 0
-            while True:
-                block = source.read(1024 * 1024)
-                if not block:
-                    break
-                size += len(block)
-                if size > signed["artifact_bytes"]:
-                    raise UpdateError("staged artifact exceeds signed size")
-                target.write(block)
-        if size != signed["artifact_bytes"] or sha256_file(snapshot) != signed["artifact_sha256"]:
-            raise UpdateError("staged artifact changed after verification")
-        with tarfile.open(snapshot, "r:gz") as archive:
-            members = archive.getmembers()
-            expanded_size = sum(item.size for item in members)
-            if len(members) > 100_000 or expanded_size > 4 * MAX_ARTIFACT_BYTES:
-                raise UpdateError("release archive expands beyond accepted limits")
-            for member in members:
-                _safe_member(member, release_root)
-            names = [str(PurePosixPath(member.name)) for member in members]
-            if len(set(names)) != len(names):
-                raise UpdateError("archive contains duplicate paths")
-            links = {str(PurePosixPath(member.name)) for member in members
-                     if member.issym() or member.islnk()}
-            if any(str(parent) in links for member in members for parent in PurePosixPath(member.name).parents):
-                raise UpdateError("archive entry traverses a link")
-            # Python 3.10 has no extraction_filter; validation above is mandatory.
-            archive.extractall(extraction, members=members)
-        extracted = extraction / release_root
+        extracted = extract_signed_archive(artifact, extraction, signed)
         metadata_path = extracted / "metadata/release.json"
         if not (extracted / "install/setup.bash").is_file() or not metadata_path.is_file():
             raise UpdateError("release runtime or metadata is missing")
@@ -334,13 +376,7 @@ def extract_verified_release(
             raise UpdateError("release metadata does not authorize production activation")
         if (extracted / "metadata/DO_NOT_ACTIVATE").exists() and not qualified_development:
             raise UpdateError("release contains an activation blocker")
-        for directory, _, files in os.walk(extracted):
-            for name in files:
-                path = Path(directory) / name
-                if not path.is_symlink():
-                    with path.open("rb") as stream:
-                        os.fsync(stream.fileno())
-            _sync_directory(Path(directory))
+        sync_release_tree(extracted)
         os.replace(extracted, final)
         _sync_directory(releases_root)
         return final

@@ -9,9 +9,11 @@ Before=studica-minimal.service
 Type=oneshot
 User=root
 EnvironmentFile=/etc/studica/minimal.env
-# This separately provisioned runtime must survive a broken selected release.
-# Never fall back to /opt/studica/current for recovery.
-ExecStart=/bin/bash -c 'source /opt/ros/humble/setup.bash && source /opt/studica/maintenance/install/setup.bash && exec ros2 run studica_vmxpi_ros2 studica_update_agent.py --runtime minimal recover'
+# Jammy/Humble's merged ament Python install. Recovery needs only OS Python
+# dependencies and the independently installed maintenance modules.
+WorkingDirectory=/
+Environment=PYTHONPATH=/opt/studica/maintenance/install/local/lib/python3.10/dist-packages
+ExecStart=/usr/bin/python3 -B -s /opt/studica/maintenance/install/lib/studica_vmxpi_ros2/studica_update_agent.py --runtime minimal recover
 RemainAfterExit=yes
 TimeoutStartSec=30
 NoNewPrivileges=yes

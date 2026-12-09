@@ -51,6 +51,9 @@ public:
     hardware_mode_ = this->declare_parameter<bool>("hardware_mode", false);
     maintenance_lock_file_ = this->declare_parameter<std::string>(
       "maintenance_lock_file", hardware_mode_ ? "/var/lib/studica/activation-in-progress" : "");
+    network_maintenance_lock_file_ = this->declare_parameter<std::string>(
+      "network_maintenance_lock_file",
+      hardware_mode_ ? "/var/lib/studica/network-maintenance-in-progress" : "");
     allow_software_arm_ = this->declare_parameter<bool>("allow_software_arm", false);
     command_timeout_ = this->declare_parameter<double>("command_timeout_sec", 0.25);
     hardware_state_timeout_ = this->declare_parameter<double>(
@@ -176,7 +179,10 @@ private:
               "in [0.1, 2.0], joystick_state_timeout_sec must be in [0.1, 0.5], and limits "
               "must be positive");
     }
-    if (hardware_mode_ && (maintenance_lock_file_.empty() || maintenance_lock_file_[0] != '/')) {
+    if (hardware_mode_ &&
+      (maintenance_lock_file_.empty() || maintenance_lock_file_[0] != '/' ||
+      network_maintenance_lock_file_.empty() || network_maintenance_lock_file_[0] != '/'))
+    {
       throw std::invalid_argument("hardware maintenance lock must be an absolute path");
     }
     if (hardware_mode_ && allow_software_arm_) {
@@ -368,7 +374,10 @@ private:
     }
     struct stat status {};
     // A symlink, any existing object, or an inspection failure inhibits motion.
-    if (::lstat(maintenance_lock_file_.c_str(), &status) != 0 && errno == ENOENT) {
+    const auto absent = [&status](const std::string & path) {
+        return ::lstat(path.c_str(), &status) != 0 && errno == ENOENT;
+      };
+    if (absent(maintenance_lock_file_) && absent(network_maintenance_lock_file_)) {
       return false;
     }
     hardware_disarm_inhibit_ = true;
@@ -661,6 +670,7 @@ private:
   std::string reason_topic_;
   std::string frame_id_;
   std::string maintenance_lock_file_;
+  std::string network_maintenance_lock_file_;
   bool hardware_mode_{false};
   bool allow_software_arm_{false};
   bool joystick_source_{false};

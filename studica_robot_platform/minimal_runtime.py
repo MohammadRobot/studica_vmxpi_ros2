@@ -62,7 +62,13 @@ def main():
         os.environ['ROS_LOCALHOST_ONLY'] = '0'
         os.environ['RMW_IMPLEMENTATION'] = 'rmw_cyclonedds_cpp'
         # No publisher, service call, software arm, or extra launch arguments here.
-        os.execvp(command[0], command)
+        from studica_robot_platform.network_interlock import MaintenanceInterlock, TransactionError
+        try:
+            with MaintenanceInterlock().runtime_admission() as fd:
+                os.set_inheritable(fd, True)
+                os.execvp(command[0], command)
+        except TransactionError as error:
+            raise ValueError(str(error)) from error
     except (OSError, ValueError) as error:
         parser.exit(2, f'minimal runtime: {error}\n')
 

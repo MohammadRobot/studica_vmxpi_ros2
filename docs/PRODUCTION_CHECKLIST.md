@@ -1,6 +1,6 @@
 # Remaining production checklist
 
-Current review: 2026-12-02. Prior CI-verified baseline: platform `fbba1e9`, driver
+Reviewed on 2026-12-03. Prior CI-verified baseline: platform `fbba1e9`, driver
 `c74b1fa`, monitor `e5e8c3f`. This source increment includes the offline
 preparation, packaging and concurrent simulation CI changes. No current robot parity, deployment or qualification is
 claimed. This checklist supersedes older *remaining work* lists without erasing
@@ -47,6 +47,22 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
   the uncommissioned status/startup policy using non-actuating stubs. See
   [ARM64 boot fixture](FACTORY_BOOT_VM.md). This is not native runtime acceptance.
 
+- [x] Built a standalone Ubuntu 22.04 ARM64 QEMU image with ROS 2 Humble,
+  actual AArch64 application binaries and a detached maintenance install.
+  The guest passed package inventory, payload checksum, dynamic loader and
+  non-actuating configuration checks. See [factory image](FACTORY_IMAGE.md#complete-arm64-vm-image).
+
+- [x] Verified cold boot, interrupted update rollback and network reboot recovery
+  on copies of the complete ARM64 guest image. The release recovery retry used a
+  longer test-only timeout. The network test used NetworkManager dummy links.
+  See [startup and recovery tests](FACTORY_IMAGE.md#startup-and-recovery-tests).
+
+- [x] Built a Raspberry Pi SD image and booted its actual Pi kernel in QEMU
+  `raspi3b`. The status-only boot passed with hardware inactive. The direct
+  detached release recovery passed in 20.25 seconds with its original 30-second
+  limit. NetworkManager reboot recovery also passed on isolated dummy links
+  with the shipped timeout. See [Raspberry Pi SD image](FACTORY_IMAGE.md#raspberry-pi-sd-image).
+
 - [x] Prepared all six pinned native dependency checkouts and verified the
   published baseline. Cross-built the pinned Studica driver and YDLidar SDK;
   inspected actual ARM64 camera SDK and driver library dependency availability.
@@ -54,17 +70,123 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
   [ARM64 build preflight](ARM64_BUILD_PREFLIGHT.md); native ROS integration
   and target execution remain unqualified.
 
+- [x] Offline Ethernet/Wi-Fi/hotspot network candidates, device/domain binding,
+  classroom roster collision checks and factory-overlay review integration. See
+  [network configuration](NETWORK_CONFIGURATION.md). No live activation.
+
+- [x] Network-mode transaction coordinator and real isolated NetworkManager
+  dummy-link checkpoint acceptance, including independent timeout and process
+  exit recovery; see [network switching](NETWORK_SWITCH_RECOVERY.md).
+  No production backend or actual radio/transport authentication is qualified.
+
+- [x] Local reviewed-profile D-Bus network backend, private credential candidate
+  preparation, public-only profile fingerprinting and mTLS instructor request
+  boundary; actual two-dummy-link checkpoint and loopback TLS tests passed. See
+  [network backend](NETWORK_BACKEND.md). Live management transport and physical
+  qualification remain open.
+
+- [x] Bind network transactions to the minimal runtime and the persistent
+  maintenance hold. An isolated ARM64 guest restored the confirmed profile
+  before systemd admitted the runtime stand-in. Synthetic supervisor tests
+  verified the fresh local-enable gate. See [boot evidence](FACTORY_BOOT_VM.md#network-switch-reboot-fixture).
+
 ## Remaining local engineering
 
+- [x] On 2026-12-04, confirmed the Raspberry Pi 4 Rev 1.5 (4 GB) boots the
+  Studica v2.2.0 ROS 2 RT image after the Ubuntu-based factory candidate
+  rebooted repeatedly. Matched the working card's boot assets to the local
+  archive. See [Studica RT image baseline](FACTORY_IMAGE.md#studica-rt-image-baseline).
+- [x] Build the uncommissioned, headless factory candidate on the pinned
+  Studica RT image. Preserve the boot partition, validate the staged Humble
+  payload and boot the vendor RT kernel in local emulation. See
+  [local headless Studica RT candidate](FACTORY_IMAGE.md#local-headless-studica-rt-candidate).
+- [x] Exercise signed first install on disposable copies of the sealed
+  Studica RT image. Two distinct boots reported synthetic `READY_DISARMED`.
+  Failed health and an interruption before the first health commit both
+  returned to `UNCOMMISSIONED`. See
+  [first-install fixture](FACTORY_BOOT_VM.md#first-install-on-a-disposable-studica-rt-image).
+- [x] Sign a local review archive of the RT factory application's staged
+  payload, bind it to the sealed image and maintenance inventory, and check
+  that unqualified activation is rejected. See
+  [local signing review](RELEASE_PROCESS.md#local-signing-review-for-the-studica-rt-image).
+- [x] Fix the legacy udev wait for the headless Studica RT build and verify
+  normal systemd boot and interrupted first-install recovery in disposable
+  copies of the signed local review image. See
+  [signed RT normal boot and recovery](FACTORY_BOOT_VM.md#signed-rt-normal-boot-and-recovery).
+- [x] Bake the headless startup fix into a new RT factory image, sign its
+  checksum for local review, and verify cold boot and the activation guard
+  on disposable copies. See [headless RT startup policy](FACTORY_IMAGE.md#headless-rt-startup-policy).
+- [x] Implement offline first-install commissioning review and a shared
+  non-actuating trial transaction. Verify the signed login-enabled candidate's
+  configuration and installed inventory; identify unlisted bytecode, missing
+  production trust and missing physical qualification. See
+  [commissioning review](FACTORY_IMAGE.md#commissioning-review-and-local-first-start-trial).
+- [x] Repeat the commissioning trial on disposable copies of the exact
+  login-enabled RT image. Two distinct boots produced synthetic disarmed
+  readiness; failed health and durable interruption recovered to uncommissioned.
+- [x] Rebuild the staged application and independent maintenance with the
+  commissioning review tools, bytecode prevention and exact immutable file
+  inventories. Verify and locally sign the new RT derivative. The exact
+  rebuilt image passed ordinary boot and synthetic first-start and recovery
+  checks, including an isolated direct-sync interruption retry.
+- [x] Implement the local signed HTTPS publisher and trusted-CA update
+  transport. Actual ARM64 RT disposable overlay staging/activation and failed
+  health rollback passed with a synthetic systemd runtime; untrusted TLS and
+  a tampered signature were rejected. Host regressions also covered corrupt
+  downloads and redirects. The sealed image was unchanged. See
+  [OTA updates](OTA_UPDATES.md#2026-12-04-local-acceptance-result).
+- [x] Rebuild and locally sign the RT factory image with OTA transport in
+  the staged application and detached maintenance copy. On disposable ARM64
+  RT overlays, verify the shipped updater's digests, HTTPS staging, healthy
+  activation, health-failure rollback and two whole-VM interruption/reboot
+  boundaries (selected pointer switched; lock removed before journal cleanup).
+  See [OTA reboot evidence](OTA_UPDATES.md#2026-12-05-ota-factory-image-acceptance).
+- [ ] Qualify OTA interruption/durability, signing-key and CA custody, and
+  production authorization on the exact supported physical target before
+  classroom rollout. The emulated RT tests are not a native hardware qualification.
+- [ ] Complete native qualification and the reviewed hardware activation adapter.
+- [ ] Qualify the headless RT derivative on a separate spare card on the
+  exact Pi 4, and establish kernel security updates and redistribution terms. See
+  [read-only spare-card acceptance checklist](RT_PHYSICAL_ACCEPTANCE.md).
 - [ ] Integrate model selection into first-boot provisioning, image policy and
   the profile-aware runtime/readiness contract without expanding hardware eligibility.
-- [ ] Build a disposable Ubuntu 22.04 ARM64 test image with the verified application
-  and a separately verified maintenance install. The offline generator prepares
-  policy/configuration only; it does not provision binaries, OS packages or trust.
-- [ ] Exercise real application/maintenance systemd ordering and restarts,
-  broken-release recovery and storage interruption on a complete non-actuating
-  target image. The uncommissioned status-only guest boot passed; process-exit
-  fixtures cannot establish filesystem power-loss durability.
+- [ ] Qualify commissioned application and maintenance systemd ordering,
+  restarts, shipped recovery timeouts and storage power-loss durability
+  on the exact Raspberry Pi artifact.
+- [x] Prepare the guarded RT spare-card commissioning path and offline
+  rollback. The tool binds a production-signed qualification to the exact
+  startup policy and keeps the guard in place until selection is durable.
+  The Humble readiness probe uses the standard `GetParameters` service.
+  See [Spare-card commissioning](SPARE_CARD_COMMISSIONING.md).
+- [x] Implement in-place staging for the signed RT status-image successor.
+  The installer verifies both releases, keeps the OS and factory guard in
+  place, and records recovery before it publishes either runtime directory.
+  Staging, rollback and restaging passed on the disposable ARM64 root.
+  The firmware region matched the baseline and the next guarded RT boot
+  reported `UNCOMMISSIONED` and passed the staged probe with synthetic inputs.
+- [x] Stage the signed successor on the physical spare card through guarded
+  SSH staging. The transaction verified both 789-file inventories. The same
+  boot remained `UNCOMMISSIONED`, with no selected release and the hardware
+  runtime inactive. The native Humble probe loaded and rejected missing
+  publishers on an isolated loopback network.
+- [x] Implement SSH commissioning and recovery on an already-booted guarded
+  spare-card installation. A disposable ARM64 RT guest exercised the real
+  production-signing rejection, a synthetic `READY_DISARMED` startup, failed
+  readiness rollback, and recovery over SSH after the commissioning process
+  stopped during the check. The guest used the normal systemd recovery service
+  and an isolated synthetic replacement for the hardware runtime.
+- [x] Implement the [stationary native qualification launcher](NATIVE_QUALIFICATION.md#run-a-stationary-session).
+  Its single-use permit binds the exact staged candidate and boot to separately
+  reviewed motor-power isolation evidence. It retains the factory guard and
+  starts a time-limited test service in a private network. On a disposable
+  ARM64 RT guest, a signed synthetic worker verified permit refusal, deadline
+  enforcement, replay refusal, interruption cleanup and reboot recovery after
+  abrupt launcher termination. The guest returned to `UNCOMMISSIONED`
+  with no selected release or active test service.
+- [ ] Approve the native qualification procedure and production signer for
+  the exact RT candidate. Perform the first supervised physical boot with
+  independent motor-power isolation, verify `READY_DISARMED` and repeat
+  offline recovery on the spare card.
 - [ ] Run the full native ARM64 build and software tests; inspect actual runtime
   library loading, plugin lookup, SDK compatibility and deployment relocation.
 - [ ] Retain Ubuntu/ROS binary repository snapshots. Current builder records package
@@ -75,6 +197,18 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
   ([GitHub run](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/46877180016));
   both uploaded fixture reports passed, with zero command crossover and both
   separate navigation goals successful.
+- [ ] Wire the reviewed backend to a least-privilege credential/transport
+  service and certificate lifecycle. Qualify actual radio switching, AP
+  forwarding, firewall and recovery on the complete target image.
+- [x] Implement the standalone v1 read-only robot status, declared identity and
+  selected-release metadata exporter; validate its strict schema and offline
+  factory assembly. See [status interface](ROBOT_STATUS_INTERFACE.md).
+- [x] Integrate the v1 response in the RoboHiTec source dashboard and explicit
+  operator collector; rebuild/sign the local review RT image and verify the
+  actual non-root guest snapshot through the PC consumer and isolated browser.
+- [ ] Qualify dedicated read-only physical transport enrollment and actual
+  device identity; build/qualify native production artifacts. Do not infer
+  executing artifact or effective controller state from the status response.
 - [ ] Agree on the RoboHiTec configuration contract before implementing a live
   effective-configuration/release announcement. Work in the other project is separate.
 
@@ -82,6 +216,8 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
 
 - [ ] Engineer independent motor-power stopping and resolve Titan watchdog behavior.
   The VMX-input-only E-stop remains an unresolved physical-control blocker.
+  Use the [supervised native qualification runbook](NATIVE_QUALIFICATION.md)
+  for stationary electrical verification and the native test sequence.
 - [ ] Preserve dated installations and calibration; commission exactly one runtime
   owner and a recoverable migration to the minimal service.
 - [ ] Verify persistent configuration, root ownership/device permissions, signing

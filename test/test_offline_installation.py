@@ -31,7 +31,8 @@ def test_new_root_is_disabled_and_configuration_bound(tmp_path):
         assert hashlib.sha256((output / name).read_bytes()).hexdigest() == digest
     assert (output / 'etc/studica/calibration.json').stat().st_mode & 0o777 == 0o640
     recovery = (output / 'etc/systemd/system/studica-minimal-recovery.service').read_text()
-    assert '/opt/studica/maintenance/install/setup.bash' in recovery
+    assert ('Environment=PYTHONPATH=/opt/studica/maintenance/install/'
+            'local/lib/python3.10/dist-packages') in recovery
     command = next(line for line in recovery.splitlines() if line.startswith('ExecStart='))
     assert '/opt/studica/current' not in command
     original = (output / 'etc/studica/calibration.json').read_bytes()

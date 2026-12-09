@@ -28,6 +28,10 @@ Connect the PC and robots to one router/AP. Ethernet and Wi-Fi can be mixed.
 Use DHCP reservations; do not connect several robots with the same factory fixed
 Ethernet address. A robot hotspot is an optional standalone connection, not needed
 for the shared classroom LAN. See [instructor networking](NETWORKING.md).
+Instructors can prepare and check proposed robot Ethernet, Wi-Fi and hotspot
+settings and simulation domain reservations with the
+[offline network configuration tool](NETWORK_CONFIGURATION.md). It does not
+connect or provision a running robot.
 
 ## 2. Build on the PC
 

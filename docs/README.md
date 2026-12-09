@@ -56,6 +56,7 @@ one-worker ARM64 compilation without Docker.
 | [Production architecture](PRODUCTION_ARCHITECTURE.md) | Target safety state model, command ownership, services, networking, and updates |
 | [VMXPi production image](VMXPI_PRODUCTION_IMAGE.md) | Measured load, minimal OS/service profile, package split, and staged hardening |
 | [Physical hardware safety gate](HARDWARE_SAFETY_GATE.md) | Phase 2 local enable, E-stop status, wiring gate, and acceptance fixture |
+| [Supervised native qualification](NATIVE_QUALIFICATION.md) | Independent motor-power verification and approval of an exact RT release |
 | [Release process](RELEASE_PROCESS.md) | Immutable inputs, artifacts, rollout channels, and release gates |
 | [ARM64 release worker](ARM64_RELEASE_WORKER.md) | Ephemeral native worker, protected manual workflow, SDK boundary, and artifact verification |
 

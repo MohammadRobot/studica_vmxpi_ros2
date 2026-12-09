@@ -1,9 +1,10 @@
 [Unit]
 # A development factory overlay cannot start or activate hardware.
 ConditionPathExists=!/etc/studica-factory-uncommissioned
+ConditionPathExists=!/var/lib/studica/network-maintenance-in-progress
 Description=Studica minimal hardware runtime (local physical enable required)
-After=local-fs.target studica-minimal-recovery.service
-Requires=studica-minimal-recovery.service
+After=local-fs.target studica-minimal-recovery.service studica-network-recovery.service
+Requires=studica-minimal-recovery.service studica-network-recovery.service
 Conflicts=studica-classroom.service studica-hardware.service studica-robot.target studica-training-lidar.service studica-training-camera.service
 StartLimitIntervalSec=120
 StartLimitBurst=3

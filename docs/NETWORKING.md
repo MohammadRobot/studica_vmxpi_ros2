@@ -1,5 +1,8 @@
 # Networking and Cyclone DDS
 
+For new factory/classroom designs, see [offline network configuration](NETWORK_CONFIGURATION.md)
+for Ethernet, Wi-Fi and hotspot candidates. No live activation is implemented by that tool.
+
 Start with the [beginner ROS 2 manual](BEGINNER_MANUAL.md) for standard environment
 variables and launch commands. This page covers instructor network preparation.
 

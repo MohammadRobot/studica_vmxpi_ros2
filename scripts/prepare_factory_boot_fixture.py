@@ -11,7 +11,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 UNITS = ('studica-minimal.service', 'studica-minimal-recovery.service',
-         'studica-minimal-activate@.service')
+         'studica-minimal-activate@.service', 'studica-network-recovery.service')
 ASSERT_UNIT = """[Unit]
 Description=Non-actuating Studica boot fixture assertions
 Wants=studica-factory-status.service studica-minimal.service
@@ -37,7 +37,8 @@ test "$(systemctl is-active studica-factory-status.service)" = active
 test "$(systemctl show -p Result --value studica-factory-status.service)" = success
 journalctl -b -u studica-factory-status.service --no-pager -o cat | grep '"state": "UNCOMMISSIONED"'
 systemctl start studica-minimal-activate@fixture.service
-for unit in studica-minimal.service studica-minimal-recovery.service studica-minimal-activate@fixture.service; do
+for unit in studica-minimal.service studica-minimal-recovery.service \
+    studica-minimal-activate@fixture.service studica-network-recovery.service; do
     test "$(systemctl show -p ConditionResult --value "$unit")" = no
     test "$(systemctl show -p ActiveState --value "$unit")" = inactive
     echo "STUDICA_BOOT_BLOCKED=$unit"

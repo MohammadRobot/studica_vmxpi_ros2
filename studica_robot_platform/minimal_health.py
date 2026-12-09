@@ -57,8 +57,9 @@ def observe(timeout):
     """Subscribe only; intentionally exclude transient history from readiness."""
     import rclpy
     from nav_msgs.msg import Odometry
+    from rcl_interfaces.msg import ParameterType
+    from rcl_interfaces.srv import GetParameters
     from rclpy.node import Node
-    from rclpy.parameter_client import AsyncParameterClient
     from rclpy.qos import qos_profile_sensor_data
     from std_msgs.msg import String
     from studica_robot_monitor.msg import MotorTelemetryArray
@@ -78,10 +79,15 @@ def observe(timeout):
             node.create_subscription(message_type, topics[name], receive, qos_profile_sensor_data)
         deadline = time.monotonic() + timeout
         reason = 'no observations'
-        client = AsyncParameterClient(node, '/safety_supervisor')
-        parameter_names = ['hardware_mode', 'allow_software_arm', 'control_source',
-                           'input_cmd_vel_topic', 'output_cmd_vel_topic',
-                           'command_timeout_sec', 'maintenance_lock_file']
+        client = node.create_client(GetParameters, '/safety_supervisor/get_parameters')
+        request = GetParameters.Request(
+            names=['hardware_mode', 'allow_software_arm', 'control_source',
+                   'input_cmd_vel_topic', 'output_cmd_vel_topic',
+                   'command_timeout_sec', 'maintenance_lock_file'])
+        expected_types = [ParameterType.PARAMETER_BOOL, ParameterType.PARAMETER_BOOL,
+                          ParameterType.PARAMETER_STRING, ParameterType.PARAMETER_STRING,
+                          ParameterType.PARAMETER_STRING, ParameterType.PARAMETER_DOUBLE,
+                          ParameterType.PARAMETER_STRING]
         parameters = None
         parameters_at = 0.0
         future = None
@@ -97,13 +103,12 @@ def observe(timeout):
                 # Bound the whole request, not just time since a delayed reply.
                 parameters_at = requested_at
                 future = None
-            if future is None and now - parameters_at > 0.25 and client.services_are_ready():
-                future = client.get_parameters(parameter_names)
+            if future is None and now - parameters_at > 0.25 and client.service_is_ready():
+                future = client.call_async(request)
                 requested_at = now
             ready, reason = health.evaluate(
                 time.monotonic(), {k: node.count_publishers(v) for k, v in topics.items()})
             if ready:
-                expected_types = [1, 1, 4, 4, 4, 3, 4]
                 if (parameters is None or now - parameters_at > 0.5
                         or [p.type for p in parameters] != expected_types):
                     reason = 'supervisor parameter evidence unavailable or stale'

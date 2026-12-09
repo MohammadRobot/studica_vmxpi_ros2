@@ -1,6 +1,7 @@
 """Offline configuration and freshness failures; no ROS or service execution."""
 
 import json
+from pathlib import Path
 from types import SimpleNamespace as S
 
 import pytest
@@ -23,6 +24,12 @@ def test_runtime_contract(tmp_path, config):
     assert 'use_camera:=false' in command
     assert 'hardware_control_rate_hz:=25' in command
     assert 'use_joystick:=false' in command
+
+
+def test_runtime_does_not_write_bytecode_to_release():
+    wrapper = (Path(__file__).resolve().parents[1] / 'scripts/studica_minimal_runtime').read_text()
+    assert wrapper.index('export PYTHONDONTWRITEBYTECODE=1') < wrapper.index('source /opt/ros/humble/setup.bash')
+    assert 'exec python3 -B -m studica_robot_platform.minimal_runtime' in wrapper
 
 
 @pytest.mark.parametrize('field,value', [

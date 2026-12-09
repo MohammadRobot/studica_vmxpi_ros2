@@ -413,3 +413,185 @@ worker is available, so full native ROS/maintenance builds, complete factory
 image assembly, actual runtime startup/recovery and target qualification
 remain open. No robot access, deployment, RoboHiTec change, commit or push
 occurred.
+
+## Offline network configuration — 2026-12-02
+
+Base source: published `e73bcb17adaefd1972ad6346d35fe00ca4eecaac` (both
+ROS CI jobs passed). Added the versioned network plan, a ROS-installed CLI
+for offline validation/export/verification and roster checks, and optional
+network review binding in the offline policy and factory overlay. Ethernet
+and client Wi-Fi use DHCP; the AP candidate uses a reviewed private /24,
+NetworkManager shared IPv4, and WPA2-Personal. All candidates have automatic
+connection disabled and no stored secret. The identity and ROS domain match
+the supplied hardware device record. No live NetworkManager operations,
+hostname changes, ROS configuration or remote management API were added.
+
+The local Humble PC build passed (hardware interface excluded on x86).
+28 new network cases passed, including offline parsing and verification
+with the host NetworkManager 1.36.6 library. Seven factory cases passed.
+Nine selected isolated CTest gates passed, including 209 platform Python
+cases and Python/CMake lint. Installed CLI export/verify succeeded; the
+two-robot roster with reserved simulation domains 20/21 passed and a
+duplicate domain was correctly rejected. Source/checker and diff checks passed.
+Evidence: `~/studica_ws/log/network-config-build-20261202.log`,
+`network-config-tests-20261202.log` and
+`network-cli-20261202.mb6aPM/`.
+
+See [network configuration](NETWORK_CONFIGURATION.md). Live provisioning,
+credential custody, isolated AP/routing policy, authenticated confirmation
+and rollback, ARM64 target validation and physical qualification remain open.
+No robot access, deployment, host network change, RoboHiTec modification,
+commit or push occurred.
+
+## Network-mode transactions and recovery — 2026-12-02
+
+Built on the uncommitted offline network plan changes and published base
+`e73bcb1`. Added a serialized, atomic private journal that binds the current
+confirmed mode and one pending trial to the reviewed device/network digests.
+The internal coordinator asks an injected trusted backend for authorization,
+exclusive disarmed hold, observed connection and checkpoint operations.
+It does not register a management service or production backend. Mode trials
+have bounded monotonic deadlines, require the initiating instructor and
+candidate ingress proof through the backend, and roll back on interruption.
+The old mode remains durable until the exact confirmed commit is finalized.
+An unsuccessful rollback retains the pending record and blocks another trial.
+
+Thirty new unit cases passed, covering authorization stubs, concurrency,
+deadline, cross-boot recovery, failed activation/commit/restore and simulated
+abrupt interruption. The real private NetworkManager 1.36.6 daemon fixture
+passed using one dummy link in independent user/network/mount/PID namespaces
+with private D-Bus and configuration/state mounts. It observed automatic
+timeout rollback without coordinator calls, explicit commit and cancellation,
+and recovery after an actual child-process exit immediately following
+checkpoint destruction. The initial private daemon trials were unmanaged
+until sysfs was mounted in the isolated network namespace; no host service
+or connection was changed. This is synthetic link evidence, not physical
+Ethernet/Wi-Fi/AP or real authentication qualification.
+
+Scoped Humble PC build passed (hardware interface excluded on x86).
+All nine selected CTest gates passed, including 239 platform Python cases
+and seven factory cases. The first test run found two fixture lint errors;
+fixed them, and the full selected rerun passed. Source checks/diff checks
+passed. Evidence: `~/studica_ws/log/network-transaction-build-20261202.log`,
+`network-transaction-final-tests-20261202.log`,
+`nm-checkpoint-acceptance-20261202.YpyYi2/`. Prior failed and intermediate
+fixture evidence was retained.
+
+See [network switch recovery](NETWORK_SWITCH_RECOVERY.md) for the proposed
+management interface, production backend obligations and acceptance command.
+Live credential provisioning, real authentication/ingress, independent local
+maintenance hold, checkpoint ownership across daemon restart, actual wireless
+and target boot/physical qualification remain open. No robot access, deployment,
+RoboHiTec changes, commit or push occurred.
+
+## Guarded NM backend, credential review and mTLS boundary — 2026-12-02
+
+Built on published base `e73bcb1` and the earlier local network changes.
+Added the explicit Gio D-Bus backend, exact profile/active settings and
+address checks, unique daemon/bus identity and durable scoped checkpoint
+receipt. Unrelated or unrecorded checkpoints block mutation; the daemon
+timeout remains independent. The backend has no implicit bus connection,
+no service registration, and requires an injected maintenance hold and
+authority. Added local private WPA2 credential candidate preparation,
+offline libnm public-only fingerprints, mTLS instructor allowlisting and
+socket-bound ingress verification, strict request/response dispatch, and
+durable generation checks for stale stage requests. Added explicit
+`python3-gi` runtime dependency; libnm introspection is optional for PC review.
+
+The isolated real two-dummy-link NetworkManager 1.36.6 run passed loaded
+production-candidate public fingerprint comparison (profiles not activated),
+reviewed dummy profile switching, unrelated checkpoint preservation,
+receipt-bound restart recovery, independent timeout, and missing-receipt
+recovery only after daemon timeout. During development offline/readback
+fingerprints initially differed due to legacy address/route arrays and an
+empty proxy section. Normalized only verified equivalent compatibility
+data and reran. The prior one-link checkpoint fixture also passed its
+regression rerun, including actual child-process exit after commit.
+The loopback mTLS tests use real certificate authentication and interface
+binding; the two-link fixture uses stub authorization and no physical hold.
+
+Scoped Humble PC build passed; nine selected isolated CTest gates passed,
+including 253 platform Python cases, factory, release and manifest tests
+and Python/CMake lint. Corrected initial lint errors before the final rerun.
+Installed ROS credential review executable verified synthetic candidates;
+the first attempt to create candidates beneath the home Git worktree
+was correctly refused. Reran outside Git and retained only the public
+review JSON. Evidence: `~/studica_ws/log/network-backend-build-20261202.log`,
+`network-backend-final-tests-20261202.log`,
+`nm-backend-final-20261202.sz39VS/`,
+`nm-transaction-regression-20261202.08Aeko/` and
+`credential-cli-report.HKeox3`.
+
+See [network backend](NETWORK_BACKEND.md). Live service integration, persistent
+exclusive physical maintenance hold, bounded transport admission/certificate
+lifecycle, wireless/AP/boot qualification and RoboHiTec contract agreement
+remain open. No robot, host network or RoboHiTec OS changes; no commit/push.
+
+## Network maintenance interlock and ARM64 reboot, 2026-12-03
+
+The minimal runtime now holds the shared runtime lock across exec. The
+network coordinator requires the exclusive lock and a stopped systemd runtime
+before writing a persistent hold and switching profiles. Signed release
+activation checks the same lock while claiming its own marker. The safety
+supervisor also observes the network marker and retains the existing fresh
+local-enable requirement. Pending recovery runs from the independent
+maintenance environment before systemd admits the minimal runtime.
+
+Two QEMU runs with Ubuntu 22.04 ARM64 and real NetworkManager 1.36.6 exercised
+the staged unconfirmed link across reboot. In the final run, the persistent
+hold and Ethernet selection survived while the daemon checkpoint disappeared.
+Recovery restored the confirmed dummy link and observed address, saved the
+terminal journal, and cleared the hold before the runtime stand-in began.
+The test used two dummy interfaces, a synthetic instructor and a synthetic
+runtime. See [disposable ARM64 evidence](FACTORY_BOOT_VM.md#network-switch-reboot-fixture).
+
+The Humble PC build and all ten selected isolated CTest gates passed,
+including 257 platform tests and the synthetic hardware-supervisor test.
+Regressions cover mutual exclusion, a failed restoration retaining the
+hold, and recovery between terminal journal write and hold removal.
+Evidence is in `~/studica_ws/log/network-interlock-build-20261203.log`,
+`network-interlock-final-tests-20261203.log` and
+`network-arm64-final-20261203.t36O8x/`. The fixture masks optional snap
+initialization in the guest. Live transport, physical qualification and
+complete ARM64 factory release qualification remain pending.
+
+## Complete local ARM64 factory image, 2026-12-03
+
+Built `0.1.0-local-emulated.9c3217e6b049` from the frozen working tree on
+`e73bcb17` and six pinned dependencies. The bootable Ubuntu 22.04.5 and Humble
+QEMU disk contains eight AArch64 ROS packages and separate application and
+maintenance installs. Package inventory, guest filesystem, payload checksums,
+dynamic dependencies for 81 installed ELF files, and Python type support passed.
+The project checker and 67 isolated factory and recovery tests also passed.
+
+Sequential QEMU copies passed cold startup with hardware inactive and
+NetworkManager reboot recovery on dummy links. The interrupted release retained
+its activation journal and hold after the shipped timeout expired. With a
+120-second timeout in the test copy, the installed maintenance agent restored
+the previous release and cleared its recovery state. Native recovery timing,
+storage power-loss tests, signing, and physical commissioning remain open.
+
+Evidence is in `~/studica_ws/log/complete-arm64-factory-20261203.ofKaYC/`.
+See [factory image and test scope](FACTORY_IMAGE.md#complete-arm64-vm-image).
+
+## Raspberry Pi SD image and boot recovery, 2026-12-03
+
+The minimal recovery units now invoke Python from the detached maintenance
+install without a ROS shell or CLI. Release packaging checks the installed
+entry points. The release agent restored a deliberately interrupted activation
+in 16.38 seconds on ARM64 `virt` and in 20.25 seconds on `raspi3b`, under the
+unchanged 30-second timeout with no timing override.
+
+Built a 12 GiB Raspberry Pi SD image using Canonical's verified boot partition,
+eight additional Ubuntu packages and the verified application and maintenance
+installs. The Pi 3 emulator mounted the SD partitions and reached the factory
+status service. The original 10-second status-only limit expired, so the final
+image uses a 30-second status budget. Its passing cold boot reported
+`UNCOMMISSIONED` in 10.68 seconds of service startup, with hardware inactive.
+The network test restored the confirmed profile and cleared the hold after
+reboot using two isolated dummy links and the matching Ubuntu kernel module
+in the test copy. All 175 focused local tests passed. Evidence is in
+`~/studica_ws/log/raspi-factory-20261203.qVR2wc/`.
+
+See [Raspberry Pi SD image](FACTORY_IMAGE.md#raspberry-pi-sd-image) for the
+kernel, image provenance and remaining physical qualification.

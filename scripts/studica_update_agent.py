@@ -7,11 +7,14 @@ import argparse
 import fcntl
 import json
 import os
+from contextlib import nullcontext
 from pathlib import Path
 import subprocess
 import sys
 import time
 
+from studica_robot_platform.network_interlock import MaintenanceInterlock
+from studica_robot_platform.network_transaction import TransactionError
 from studica_robot_platform.updates import (
     UpdateError,
     complete_activation_cleanup,
@@ -114,10 +117,14 @@ def activate(version: str, state_root: Path, public_key: Path, runtime="managed"
     release = extract_verified_release(
         version, state_root, releases_root, public_key
     )
-    previous = prepare_activation(
-        version, state_root, releases_root, current, release
-    )
-    create_maintenance_lock(state_root, MAINTENANCE_LOCK)
+    gate = (MaintenanceInterlock(MAINTENANCE_LOCK.parent).runtime_admission()
+            if runtime == "minimal" else nullcontext())
+    try:
+        with gate:
+            previous = prepare_activation(version, state_root, releases_root, current, release)
+            create_maintenance_lock(state_root, MAINTENANCE_LOCK)
+    except TransactionError as error:
+        raise UpdateError(str(error)) from error
     try:
         if not health(15.0, request_disarm=False):
             raise UpdateError("robot left IDLE/READY_DISARMED during staging")
@@ -205,6 +212,7 @@ def main() -> int:
         type=Path,
         default=Path("/etc/studica/update-manifest-url"),
     )
+    parser.add_argument("--ca-file", type=Path, help="Explicit trusted HTTPS CA certificate (optional)")
     parser.add_argument("--runtime", choices=["managed", "minimal"], default="managed")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("check")
@@ -224,7 +232,8 @@ def main() -> int:
         if options.command == "check":
             url = options.manifest_url_file.read_text(encoding="utf-8").strip()
             result = stage_update(
-                read_https_json(url), options.public_key, options.state_root
+                read_https_json(url, options.ca_file), options.public_key, options.state_root,
+                ca_file=options.ca_file,
             )
             print(json.dumps(result, indent=2, sort_keys=True))
         elif options.command == "status":
