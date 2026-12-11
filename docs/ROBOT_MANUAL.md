@@ -1,8 +1,8 @@
 # Robot Manual
 
-For the new standard classroom workflow and all beginner commands, use the
-[Beginner ROS 2 manual](BEGINNER_MANUAL.md). This page preserves the historical
-domain-78 installation record; it does not migrate the running robot.
+For the standard classroom workflow and beginner commands, use the
+[Beginner ROS 2 manual](BEGINNER_MANUAL.md). This page records the current
+RGB-D classroom setup and the earlier domain-78 operating instructions.
 
 Runtime record 2026-09-30; documentation reviewed 2026-11-10 · Ubuntu 22.04 · ROS 2 Humble · Gazebo Harmonic
 
@@ -18,6 +18,106 @@ for the earlier classroom installation.
 
 See [Stack 4WD robot wiring](ROBOT_WIRING.md) for the recorded power and
 control layout, motor ports and sensor connections.
+
+## Classroom VMXPi — automatic RGB-D and RoboHiTec OS
+
+This setup applies to the Stack 4WD classroom robot at `vmx@192.168.2.173`.
+It uses ROS 2 Humble, Cyclone DDS domain `78`, and the Orbbec Gemini E.
+The guarded RT spare uses the separate procedure below.
+
+### Startup setup
+
+| Where | What starts or runs |
+| --- | --- |
+| VMXPi at power-on | `studica-classroom.service` brings up the classroom sensors and odometry. `studica-classroom-rgbd.service` starts the Gemini E after networking and classroom startup. |
+| Gemini E | RGB and depth at **320×240, 5 fps**. The camera publishes depth calibration on `/camera/depth/camera_info`. |
+| PC | RoboHiTec OS projects the live depth image into a 3D point cloud using the camera calibration, in the camera optical frame. |
+
+The camera unit launches the installed camera node under `vmx` and has its
+own USB/video access and resource limits. Keep the VMX camera settings
+`enable_point_cloud:=false` and `enable_colored_point_cloud:=false`. The
+separate `/point_cloud` topic on this robot belongs to the LiDAR.
+
+The following one-time setup is for an instructor provisioning the
+`.173` classroom installation. Use the existing Humble camera overlay at
+`/home/vmx/studica_ws/install` and the provisioned domain-78 DDS profile.
+Allow only one camera service to own the Gemini E. The dedicated RGB-D unit
+can run alongside the classroom runtime. The legacy training-camera unit
+remains available for its separate on-demand workflow.
+[RGB-D systemd unit](../deployment/training/studica-classroom-rgbd.service)
+
+From the Studica checkout on the PC, transfer the service over the verified
+SSH connection:
+
+```bash
+scp -o StrictHostKeyChecking=yes deployment/training/studica-classroom-rgbd.service \
+  vmx@192.168.2.173:~/studica-classroom-rgbd.service
+ssh -o StrictHostKeyChecking=yes vmx@192.168.2.173
+```
+
+On the VMXPi, verify and enable the service for the next power-on:
+
+```bash
+sudo install -m 0644 ~/studica-classroom-rgbd.service \
+  /etc/systemd/system/studica-classroom-rgbd.service
+sudo systemd-analyze verify /etc/systemd/system/studica-classroom-rgbd.service
+sudo systemctl daemon-reload
+sudo systemctl enable studica-classroom-rgbd.service
+systemctl is-enabled studica-classroom.service studica-classroom-rgbd.service
+```
+
+Expect both services to report `enabled`. On the next power-on, wait for
+the robot to reconnect to Wi-Fi and for the classroom sensors to initialize.
+The physical Start button is only for local operation. Sensor viewing can
+begin while the robot is stationary with Start released.
+
+### View all sensors in RoboHiTec OS
+
+1. On the PC, open the [local RoboHiTec dashboard](http://127.0.0.1:8080/)
+   using the RoboHiTec build with the **Live sensors** panels.
+2. Under **Work with**, choose **Physical robot** and check that the title
+   says **Studica Stack 4WD (192.168.2.173)**. The classroom profile uses
+   domain `78`, Cyclone DDS, and the instructor-provisioned peer profile.
+3. Under **RGB camera**, click **Start preview**. The **Live sensors**
+   section below it updates as the following messages arrive.
+
+| Panel | Live source or display |
+| --- | --- |
+| RGB camera | Color image from `/camera/color/image_raw` |
+| Depth camera | Distance-colored `16UC1` image from `/camera/depth/image_raw` |
+| Camera point cloud | PC projection of depth with `/camera/depth/camera_info`. Use **View angle** to rotate the preview. |
+| LiDAR | Scan and nearest return from `/scan` |
+| IMU | Acceleration and angular velocity from `/imu` |
+| Odometry | Position, heading and velocity from `/odom` |
+| Robot diagnostics | Status and warnings from `/diagnostics_agg` |
+
+If a panel is **Waiting**, give discovery and the sensor time to settle.
+Use **ROS graph** to check the configured topics and **Check again** if the
+dashboard offers it. These panels display observations.
+
+### Verify after a power cycle
+
+Record the boot ID before shutting down. After power-on, reconnect over
+SSH and confirm the boot ID changed and both units are active:
+
+```bash
+ssh -o StrictHostKeyChecking=yes vmx@192.168.2.173
+cat /proc/sys/kernel/random/boot_id
+systemctl is-active studica-classroom.service studica-classroom-rgbd.service
+systemctl show studica-classroom.service studica-classroom-rgbd.service \
+  -p Id -p MainPID -p NRestarts
+journalctl -b -u studica-classroom-rgbd.service -n 25 --no-pager
+```
+
+| December 11, 2026 physical power-cycle check | Observed result |
+| --- | --- |
+| Fresh boot | Boot ID `a79a05e3-f805-42a1-9279-34cec1eacb60` |
+| Automatic startup | Classroom service started at about 18.7 seconds and the RGB-D service at 18.9 seconds. |
+| Camera streams | RGB and depth at 320×240, 5 fps, with both streams enabled by about 25.4 seconds. |
+| Concurrent observation | After classroom initialization, RoboHiTec OS received 25 consecutive live checks across 120 seconds for RGB, depth, LiDAR, IMU, odometry and diagnostics. |
+| Point cloud and services | The PC produced a live 3D preview from camera calibration and depth. Both VMX services stayed active with zero restarts. |
+
+The verified duration covers this two-minute classroom observation.
 
 ## Guarded RT spare — Wi-Fi setup and reboot verification
 
@@ -156,7 +256,8 @@ ssh vmx@192.168.1.173
 Power on and allow the Pi to boot. The `studica-classroom.service` starts hardware,
 LiDAR, odometry and TF automatically. It uses the same application command input
 for **drive, SLAM and navigation**. No SSH command or robot restart is needed to
-switch PC modes. Camera is off by default.
+switch PC modes. The camera was off by default in this earlier profile. For
+`192.168.2.173` use [automatic RGB-D startup above](#classroom-vmxpi--automatic-rgb-d-and-robohitec-os).
 
 Use physical **Stop** before changing modes. Close the old PC launch with Ctrl+C,
 then start the desired launch below. Wait for live robot data before pressing

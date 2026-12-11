@@ -1,0 +1,59 @@
+[Unit]
+Description=Studica classroom Gemini E RGB and depth camera
+Wants=network-online.target
+After=network-online.target studica-classroom.service
+StartLimitIntervalSec=120
+StartLimitBurst=2
+ConditionPathExists=!/etc/studica-factory-uncommissioned
+ConditionPathExists=/home/vmx/studica_ws/install/orbbec_camera/lib/orbbec_camera/orbbec_camera_node
+
+[Service]
+Type=simple
+User=vmx
+Group=vmx
+SupplementaryGroups=video
+Environment=STUDICA_RELEASE_ROOT=/home/vmx/studica_ws
+Environment=ROS_DOMAIN_ID=78
+Environment=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+Environment=ROS_LOCALHOST_ONLY=0
+Environment=CYCLONEDDS_URI=file:///opt/studica/training-20260907/cyclonedds.xml
+Environment=ROS_LOG_DIR=/var/log/studica-classroom-rgbd
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+KillSignal=SIGINT
+KillMode=control-group
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+DevicePolicy=closed
+DeviceAllow=char-usb_device rw
+DeviceAllow=char-video4linux rw
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+LogsDirectory=studica-classroom-rgbd
+LogsDirectoryMode=0750
+CPUQuota=120%
+MemoryMax=700M
+TasksMax=128
+UMask=0027
+ExecCondition=/bin/bash -c 'for unit in studica-camera.service studica-training-camera.service studica-hardware.service; do if /usr/bin/systemctl is-active --quiet "$$unit"; then exit 1; fi; done'
+WorkingDirectory=/var/log/studica-classroom-rgbd
+Nice=8
+ExecStart=/bin/bash -ec 'source /opt/ros/humble/setup.bash; source /home/vmx/studica_ws/install/setup.bash; \
+  exec /home/vmx/studica_ws/install/orbbec_camera/lib/orbbec_camera/orbbec_camera_node \
+  --ros-args -r __ns:=/camera -r __node:=robohitec_gemini_e \
+  -p camera_name:=camera -p enable_hardware_reset:=false -p publish_tf:=false \
+  -p enable_color:=true -p color_width:=320 -p color_height:=240 -p color_fps:=5 \
+  -p color_format:=MJPG -p color_qos:=sensor_data \
+  -p enable_depth:=true -p depth_width:=320 -p depth_height:=240 -p depth_fps:=5 \
+  -p depth_format:=Y11 -p depth_qos:=sensor_data -p depth_registration:=false \
+  -p enable_ir:=false -p enable_point_cloud:=false -p enable_colored_point_cloud:=false'
+
+[Install]
+WantedBy=multi-user.target
