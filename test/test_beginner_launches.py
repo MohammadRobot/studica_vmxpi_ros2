@@ -11,6 +11,8 @@ import unittest
 from unittest.mock import patch
 
 import yaml
+from launch import LaunchContext
+from launch.actions import SetLaunchConfiguration
 
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).parents[1]
@@ -379,6 +381,38 @@ class BeginnerLaunchContractTest(unittest.TestCase):
             100.0,
         )
 
+    def test_hardware_ekf_rate_follows_slower_control_without_exceeding_25_hz(self):
+        spec = importlib.util.spec_from_file_location(
+            "studica_runtime_rate_test", LAUNCH_DIR / "_robot_runtime.launch.py"
+        )
+        runtime = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runtime)
+        for control_rate, ekf_rate in ((10, 10.0), (25, 25.0), (50, 25.0)):
+            with self.subTest(control_rate=control_rate), patch(
+                "_launch_helpers.get_package_share_directory", return_value=str(ROOT / "bringup")
+            ):
+                context = LaunchContext()
+                context.launch_configurations.update(
+                    robot_profile="class_4wd",
+                    use_hardware="true",
+                    use_imu_odometry="true",
+                    use_sim_time="false",
+                    hardware_control_rate_hz=str(control_rate),
+                )
+                for action in runtime._set_runtime_controller_file(context):
+                    if isinstance(action, SetLaunchConfiguration):
+                        action.execute(context)
+
+                self.assertEqual(
+                    float(context.launch_configurations["hardware_ekf_rate_hz"]), ekf_rate
+                )
+                config = Path(context.launch_configurations["runtime_controllers_file"])
+                controller_params = yaml.safe_load(config.read_text(encoding="utf-8"))
+                self.assertEqual(
+                    controller_params["controller_manager"]["ros__parameters"]["update_rate"],
+                    control_rate,
+                )
+
     def test_hardware_imu_odometry_has_one_tf_owner(self):
         with patch(
             "_launch_helpers.get_package_share_directory",
@@ -406,6 +440,9 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         )["hardware_odometry_filter"]["ros__parameters"]
         self.assertTrue(ekf["publish_tf"])
         self.assertTrue(ekf["two_d_mode"])
+        self.assertEqual(ekf["frequency"], 25.0)
+        self.assertEqual(ekf["transform_timeout"], 0.0)
+        self.assertFalse(ekf["print_diagnostics"])
         self.assertEqual(ekf["world_frame"], "odom")
         self.assertEqual(ekf["base_link_frame"], "base_footprint")
         self.assertEqual(ekf["odom0"], "/wheel/odom")
@@ -421,7 +458,8 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         )
         self.assertIn('package="robot_localization"', runtime)
         self.assertIn('"output_odom_topic": "/wheel/odom"', runtime)
-        self.assertIn('remappings=[("odometry/filtered", "/odom")]', runtime)
+        self.assertIn('("odometry/filtered", "/odom")', runtime)
+        self.assertIn('("/diagnostics", "~/diagnostics")', runtime)
         self.assertIn('enable_odom_tf=False if use_imu_odometry else None', runtime)
 
         robot_launch = (LAUNCH_DIR / "robot.launch.py").read_text(encoding="utf-8")

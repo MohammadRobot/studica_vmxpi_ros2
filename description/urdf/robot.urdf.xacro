@@ -84,6 +84,7 @@
     cam_roll="${cam_roll}"
     cam_pitch="${cam_pitch}"
     cam_yaw="${cam_yaw}"
+    use_gz_sim="$(arg use_gz_sim)"
     imu_pos_x="${imu_pos_x}"
     imu_pos_y="${imu_pos_y}"
     imu_pos_z="${imu_pos_z}"

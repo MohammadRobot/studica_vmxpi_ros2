@@ -45,10 +45,11 @@ UMask=0027
 ExecCondition=/bin/bash -c 'for unit in studica-camera.service studica-training-camera.service studica-hardware.service; do if /usr/bin/systemctl is-active --quiet "$$unit"; then exit 1; fi; done'
 WorkingDirectory=/var/log/studica-classroom-rgbd
 Nice=8
+# The robot description owns the camera_link mount. Orbbec owns its calibrated stream transforms.
 ExecStart=/bin/bash -ec 'source /opt/ros/humble/setup.bash; source /home/vmx/studica_ws/install/setup.bash; \
   exec /home/vmx/studica_ws/install/orbbec_camera/lib/orbbec_camera/orbbec_camera_node \
   --ros-args -r __ns:=/camera -r __node:=robohitec_gemini_e \
-  -p camera_name:=camera -p enable_hardware_reset:=false -p publish_tf:=false \
+  -p camera_name:=camera -p enable_hardware_reset:=false -p publish_tf:=true -p tf_publish_rate:=0.0 \
   -p enable_color:=true -p color_width:=320 -p color_height:=240 -p color_fps:=5 \
   -p color_format:=MJPG -p color_qos:=sensor_data \
   -p enable_depth:=true -p depth_width:=320 -p depth_height:=240 -p depth_fps:=5 \

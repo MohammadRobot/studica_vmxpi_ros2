@@ -57,9 +57,11 @@ from _launch_sensors import (  # noqa: E402
     _maybe_include_lidar,
 )
 
+MAX_HARDWARE_EKF_RATE_HZ = 25.0
+
 
 def _set_runtime_controller_file(context, *args, **kwargs):
-    """Resolve the controller YAML with wheel radius injected from the profile."""
+    """Resolve controller parameters and the optional hardware EKF rate."""
     profile_name = LaunchConfiguration("robot_profile").perform(context).strip()
     use_hardware = _is_true(LaunchConfiguration("use_hardware").perform(context).strip())
     use_imu_odometry = use_hardware and _is_true(
@@ -87,6 +89,9 @@ def _set_runtime_controller_file(context, *args, **kwargs):
         enable_odom_tf=False if use_imu_odometry else None,
     )
     actions.append(SetLaunchConfiguration("runtime_controllers_file", controllers_file))
+    if use_imu_odometry:
+        ekf_rate_hz = min(float(control_rate_hz), MAX_HARDWARE_EKF_RATE_HZ)
+        actions.append(SetLaunchConfiguration("hardware_ekf_rate_hz", str(ekf_rate_hz)))
     return actions
 
 
@@ -269,7 +274,7 @@ def generate_launch_description():
         _declare_arg(
             "hardware_control_rate_hz",
             "25",
-            "ros2_control update and odometry publication rate in hardware mode.",
+            "ros2_control update and wheel odometry rate in hardware mode.",
         ),
         _declare_arg(
             "use_imu_odometry",
@@ -743,12 +748,17 @@ def generate_launch_description():
             {
                 "use_sim_time": use_sim_time_param,
                 "frequency": ParameterValue(
-                    LaunchConfiguration("hardware_control_rate_hz"),
+                    LaunchConfiguration("hardware_ekf_rate_hz"),
                     value_type=float,
                 ),
             },
         ],
-        remappings=[("odometry/filtered", "/odom")],
+        remappings=[
+            ("odometry/filtered", "/odom"),
+            # With print_diagnostics disabled, the upstream frequency task never
+            # ticks. The Studica monitor reports health from the actual /odom stream.
+            ("/diagnostics", "~/diagnostics"),
+        ],
         condition=IfCondition(
             PythonExpression(
                 _expr_is_true(use_hardware)

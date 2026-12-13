@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:macro name="robot_description" params="prefix wheel_radius base_mass:=10.0 base_width:=0.4 base_length:=0.4 base_height:=0.1 chassis_center_z:=0.077 wheelbase:=${base_length} wheel_track:=${base_width} use_chassis_mesh:=true chassis_mesh_scale:=1.0 wheel_mass:=0.3 wheel_len:=0.04 caster_wheel_mass:=0.1 caster_wheel_radius:=0.05 laser_pos_x:=0.192 laser_pos_y:=0.0 laser_pos_z:=0.0 laser_roll:=0.0 laser_pitch:=0.0 laser_yaw:=0.0 laser_frame_z:=0.03 cam_pos_x:=${base_length/2.0} cam_pos_y:=0.0 cam_pos_z:=${base_height/2.0} cam_roll:=0.0 cam_pitch:=0.0 cam_yaw:=0.0 imu_pos_x:=0.0 imu_pos_y:=0.0 imu_pos_z:=0.0 imu_roll:=0.0 imu_pitch:=0.0 imu_yaw:=0.0 wheel_layout:=diff">
+  <xacro:macro name="robot_description" params="prefix wheel_radius base_mass:=10.0 base_width:=0.4 base_length:=0.4 base_height:=0.1 chassis_center_z:=0.077 wheelbase:=${base_length} wheel_track:=${base_width} use_chassis_mesh:=true chassis_mesh_scale:=1.0 wheel_mass:=0.3 wheel_len:=0.04 caster_wheel_mass:=0.1 caster_wheel_radius:=0.05 laser_pos_x:=0.192 laser_pos_y:=0.0 laser_pos_z:=0.0 laser_roll:=0.0 laser_pitch:=0.0 laser_yaw:=0.0 laser_frame_z:=0.03 cam_pos_x:=${base_length/2.0} cam_pos_y:=0.0 cam_pos_z:=${base_height/2.0} cam_roll:=0.0 cam_pitch:=0.0 cam_yaw:=0.0 imu_pos_x:=0.0 imu_pos_y:=0.0 imu_pos_z:=0.0 imu_roll:=0.0 imu_pitch:=0.0 imu_yaw:=0.0 wheel_layout:=diff use_gz_sim:=false">
 
     <!-- Constants for robot dimensions -->
     <xacro:property name="PI" value="3.1415926535897931"/>
@@ -436,6 +436,20 @@
       <parent link="${prefix}camera_link"/>
       <child link="${prefix}camera_optical_frame"/>
     </joint>
+
+    <!-- The simulated sensors share one pose. Hardware stream frames come from the camera driver. -->
+    <xacro:if value="${use_gz_sim}">
+      <link name="${prefix}camera_color_optical_frame"/>
+      <joint name="${prefix}camera_color_optical_frame_joint" type="fixed">
+        <parent link="${prefix}camera_optical_frame"/>
+        <child link="${prefix}camera_color_optical_frame"/>
+      </joint>
+      <link name="${prefix}camera_depth_optical_frame"/>
+      <joint name="${prefix}camera_depth_optical_frame_joint" type="fixed">
+        <parent link="${prefix}camera_optical_frame"/>
+        <child link="${prefix}camera_depth_optical_frame"/>
+      </joint>
+    </xacro:if>
 
   </xacro:macro>
 

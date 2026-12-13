@@ -176,7 +176,7 @@
           <update_rate>${sim_camera_update_rate}</update_rate>
           <camera>
             <camera_info_topic>/camera/color/camera_info</camera_info_topic>
-            <optical_frame_id>${prefix}camera_optical_frame</optical_frame_id>
+            <optical_frame_id>${prefix}camera_color_optical_frame</optical_frame_id>
             <horizontal_fov>1.3962634</horizontal_fov>
             <image>
               <width>${sim_camera_width}</width>
@@ -198,7 +198,7 @@
           <update_rate>${sim_camera_update_rate}</update_rate>
           <camera>
             <camera_info_topic>/camera/depth/camera_info</camera_info_topic>
-            <optical_frame_id>${prefix}camera_optical_frame</optical_frame_id>
+            <optical_frame_id>${prefix}camera_depth_optical_frame</optical_frame_id>
             <horizontal_fov>1.3962634</horizontal_fov>
             <image>
               <width>${sim_camera_width}</width>

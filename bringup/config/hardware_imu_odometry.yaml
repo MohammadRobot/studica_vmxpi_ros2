@@ -1,11 +1,12 @@
 hardware_odometry_filter:
   ros__parameters:
-    # The launch file overrides frequency to match hardware_control_rate_hz.
+    # Bringup caps the EKF at this rate and follows slower hardware rates.
     frequency: 25.0
     sensor_timeout: 0.25
     two_d_mode: true
     transform_time_offset: 0.0
-    transform_timeout: 0.1
+    # Skip measurements with unavailable TF instead of blocking the filter.
+    transform_timeout: 0.0
     print_diagnostics: false
     publish_acceleration: false
     publish_tf: true

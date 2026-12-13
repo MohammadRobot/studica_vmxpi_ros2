@@ -2,6 +2,7 @@
 
 import ast
 from pathlib import Path
+import shlex
 import subprocess
 
 import pytest
@@ -78,6 +79,20 @@ def test_camera_remains_low_resource_depth_only(tmp_path):
         "orbbec_enable_ir:=false", "orbbec_enable_point_cloud:=false",
         "orbbec_depth_width:=320", "orbbec_depth_height:=240", "orbbec_depth_fps:=5",
     ]
+
+
+def test_classroom_rgbd_publishes_calibrated_static_tf():
+    unit = (ROOT / "deployment/training/studica-classroom-rgbd.service").read_text()
+    launch_line = next(line for line in unit.replace("\\\n", " ").splitlines()
+                       if line.startswith("ExecStart="))
+    command = shlex.split(shlex.split(launch_line)[2])
+    parameters = dict(token.split(":=", 1) for flag, token in zip(command, command[1:])
+                      if flag == "-p")
+    assert parameters["camera_name"] == "camera"
+    assert parameters["publish_tf"] == "true"
+    assert float(parameters["tf_publish_rate"]) == 0.0
+    assert parameters["enable_point_cloud"] == "false"
+    assert parameters["enable_colored_point_cloud"] == "false"
 
 
 @pytest.mark.parametrize("arguments", [(), ("motor",), ("unknown",)])
