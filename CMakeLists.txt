@@ -487,6 +487,7 @@ if(BUILD_TESTING)
     GENERATE_RESULT_FOR_RETURN_CODE_ZERO
     COMMAND ${Python3_EXECUTABLE} -m pytest -q
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_sensor_runtime.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_camera_only_candidate.py
   )
   ament_add_test(
     validate_sensor_observer

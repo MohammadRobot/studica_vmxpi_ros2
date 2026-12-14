@@ -71,6 +71,119 @@ the factory guard and inactive robot services before publishing the
 release. It retains the previous maintenance copy and writes the same
 staging receipt.
 
+### December 10 HTTPS update: commissioning decision
+
+The instructor update workflow has downloaded and verified development release
+`0.1.0-dev-emulated.f8c4d1b57aa9.r2` for `classroom-01`. Its exact archive
+SHA-256 is
+`aed5bc809194006bea0786a446387cbde07a0d3b91a71d0cf1bfd0ea08c6626c`.
+The last staged-update receipt reports `VERIFIED_PENDING_APPROVAL`.
+This is only a download receipt, not an installed first-release receipt,
+a production approval, or evidence that the robot has started.
+The signed archive carries its development activation blocker.
+
+Before any commissioning attempt:
+
+1. Preserve the original SD card and the current spare-card backup. Keep
+   the spare installed and use a verified SSH connection for read-only
+   preflight. The expected initial state is `UNCOMMISSIONED`, guard present,
+   no selected release, and the minimal runtime inactive.
+2. Review the exact signed artifact and corresponding maintenance runtime.
+   The older updater rejects the contained ROSIDL library links in this
+   archive. The local source correction permits those confined relative links.
+   Build, sign and separately review a maintenance successor before deploying
+   it; a downloaded application cannot replace its own updater by itself.
+3. Verify the signed native qualification and production trust for the exact
+   application, maintenance inventory, configuration and startup policy.
+   Local image transaction fixtures do not constitute native qualification.
+   The VMX-input-only E-stop is not independent motor-power isolation.
+4. Only after these gates have passed, use the approved in-place staging and
+   SSH commissioning path below. Verify the resulting commissioning receipt,
+   fresh disarmed readiness and the selected artifact after a reboot. Treat
+   any mismatch, missing receipt, or failed readiness as an acceptance failure;
+   do not manually remove the guard or a recovery lock.
+
+The following observations can be collected without starting the robot
+runtime (from the existing SSH session):
+
+```bash
+uname -m
+uname -r
+studica-robot-status
+sudo test -f /etc/studica-factory-uncommissioned && echo "Factory guard present"
+systemctl is-active studica-minimal.service
+sudo cat /var/lib/studica/updates/staged/0.1.0-dev-emulated.f8c4d1b57aa9.r2/status.json
+```
+
+Do not activate the currently staged review archive on the physical unit.
+Retain its unmodified signature, manifest and archive for subsequent review.
+
+#### Local acceptance results (2026-12-10)
+
+Using copy-on-write overlays of the signed diagnostic-updater 4.0.7 RT
+factory image, the exact downloaded archive and its original manifest
+were verified. The corrected extractor passed the release's file inventory.
+The production extractor correctly refused activation because the archive
+lacks signed production authorization. No metadata or qualification report
+was changed.
+
+A private transaction fixture on the ARM64 factory root filesystem (QEMU
+generic kernel `5.15.0-203-generic`, no network or device passthrough) verified
+the actual journal, maintenance lock, selection pointer and recovery functions:
+
+| Check | Result |
+| --- | --- |
+| Synthetic healthy selection | `ACTIVE_HEALTHY` |
+| Synthetic failed health check | `ROLLED_BACK_FAILED` |
+| VM power cut after durable preparation and selection | `ROLLED_BACK_INTERRUPTED` after reboot |
+| Recovery repeated | No pending transaction; lock and journal removed |
+| Restored previous release | `0.1.0-local-first-install.14c9520f2421`; inventory verified |
+| Factory guard and real selection | Guard present; real selection absent |
+| Signed base image | SHA-256 unchanged |
+
+The test never started the candidate hardware runtime. The separate vendor
+RT-kernel attempt booted guarded but was stopped because of the slow emulated
+SD I/O before a transaction result. The ARM64 transaction result is
+filesystem/software acceptance only, not an RT timing test, native Pi
+qualification or actual production `READY_DISARMED` evidence.
+The update/activation/HTTPS unit suite passed 65 tests.
+
+#### Signed maintenance successor (2026-12-10)
+
+Local review version `0.1.0-dev-maintenance.2bf980dfee45.r2` was built
+from the exact signed staged ARM64 archive. Its SHA-256 is
+`3dbf6ed81a6e37f1133b48f41441813c5d5b0abe60c5a78f5dcae6d699da8dcc`.
+The Python updater overlay is SHA-256
+`2bf980dfee452b28064eae58a771d7db80a28581c16738d9cbddac140699aa9e`.
+All 77 inherited ARM64 ELF files and other regular installed files remain
+byte-identical; this is a package rebuild with a Python source overlay, not
+a native compiler run. Root-owned archive files and directories now have
+group/other write permissions removed, preserving executable bits. This
+fixes the RoboHiTec maintenance helper's strict mode check.
+
+The independently signed review manifest was accepted by the actual
+RoboHiTec offline verifier (791 checksum records). In an isolated local
+network namespace, the RoboHiTec maintenance helper used the packaged
+Studica updater to fetch and stage the exact signed archive via loopback
+HTTPS twice. The disposable filesystem fixture simulated OS, package and
+service observations; actual archive verification and download ran.
+The latest previously staged release extracted correctly with the packaged
+fix, and production activation of the successor was correctly refused.
+The factory guard remained unchanged and no active release was selected.
+Tests passed: 65 Studica update, 14 release-bundle, 6 RoboHiTec maintenance,
+and 6 RoboHiTec preview tests.
+
+The local PC artifact directory is
+`release-artifacts/studica-maintenance-review-20261210.8wx_ru__/`.
+It contains the archive, checksum, local review key's public half,
+manifest and acceptance receipts including the original failed permission
+check. The signed URL is confined to the local test fixture. The tested
+helper only stages an archive; it does not install a successor maintenance
+runtime. Before a field upgrade, review a guarded installation and
+rollback procedure on the exact spare-card lineage, verify the production
+trust and native qualification gates, and obtain separate authorization.
+No changes were made to either card, the physical VMX or RoboHiTec source.
+
 ## Review the candidate offline
 
 Use a disposable copy of the signed image. Verify its detached factory

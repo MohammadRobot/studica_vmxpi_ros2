@@ -203,6 +203,31 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
   offline recovery on the spare card.
 - [ ] Run the full native ARM64 build and software tests; inspect actual runtime
   library loading, plugin lookup, SDK compatibility and deployment relocation.
+- [x] Rebuild the local Studica v2.2.0 RT review image with the pinned ARM64
+  diagnostic-updater 4.0.7 package. On the rebuilt image, the vendor RT kernel
+  booted to `UNCOMMISSIONED` in QEMU, APT selected the exact pin, and all
+  77 relocated ELF loader checks passed for the `f8c4d1b` development build.
+  See [the RT package lock](FACTORY_IMAGE.md#pinned-humble-camera-dependency).
+- [x] Verify the exact staged December 10 ARM64 development archive and test
+  its private selection, failed-health rollback and power-cut recovery on
+  a disposable ARM64 factory root filesystem with the generic boot kernel.
+  The production gate refused the unqualified archive; the factory guard
+  remained present. Fix the contained ROSIDL relative-library-link
+  extraction problem locally and pass 65 update tests. See
+  [local acceptance results](SPARE_CARD_COMMISSIONING.md#local-acceptance-results-2026-12-10).
+- [x] Build and locally sign maintenance review successor
+  `0.1.0-dev-maintenance.2bf980dfee45.r2` with the extractor and root-only
+  archive-write permission fixes. Verify the inherited ARM64 binaries,
+  exact archive and RoboHiTec offline review and guarded HTTPS staging in
+  an isolated filesystem/network fixture. The packaged extractor accepts
+  the original staged archive and refuses unqualified production activation.
+  See [maintenance review evidence](SPARE_CARD_COMMISSIONING.md#signed-maintenance-successor-2026-12-10).
+- [ ] Review a guarded maintenance installation and rollback procedure for
+  the exact successor on the existing spare filesystem. RoboHiTec's current
+  staging operation does not replace the independent maintenance runtime.
+  Qualify the exact application and maintenance together before permitting
+  real activation. Repeat the complete transaction on the RT target under
+  separately approved native conditions.
 - [ ] Retain Ubuntu/ROS binary repository snapshots. Current builder records package
   versions but still declares `apt_repository_snapshot: false`.
 - [ ] Qualify signing-key custody, public-key provisioning, release publication and
@@ -216,6 +241,18 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
   into separate DDS domains. Both GitHub jobs and concurrent simulation,
   SLAM and navigation acceptance passed in
   [run 48346257732](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/48346257732).
+- [x] Package the `a1bd50f` RGB-D and odometry fixes as ARM64 development
+  review `0.1.0-dev-review.a1bd50f692c1` using verified, unchanged `f8c4d1b`
+  binaries. Verify the signed archive and recover the previous release after
+  a failed health check and an interrupted activation on a disposable ARM64
+  guest with the RT factory root filesystem and a generic boot kernel.
+  The independently reviewed maintenance extractor ran the synthetic
+  transaction with the guest still `UNCOMMISSIONED`.
+- [ ] Review and ship the maintenance extractor fix before piloting the
+  `a1bd50f` development review candidate. The committed extractor rejects a
+  contained ROSIDL library symlink. Verify the classroom RGB-D unit against the
+  selected installation and measure stationary TF, EKF timing and resource
+  usage on the Pi under separate authorization.
 - [ ] Wire the reviewed backend to a least-privilege credential/transport
   service and certificate lifecycle. Qualify actual radio switching, AP
   forwarding, firewall and recovery on the complete target image.
@@ -233,6 +270,17 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
 
 ## Later target commissioning — separately authorized
 
+- [x] 2026-12-13 local source candidate on `39bfc8f` with RoboHiTec OS
+  `96cc12a` plus local changes. The hardware application supervisor reserves
+  two timer periods within 250 ms. Stack hardware drive timeout is capped at
+  360 ms in the generated profile. All six selected Humble CTest suites and
+  21 isolated amd64 mock command-loss trials passed. Worst supervisor zero was
+  229.113 ms and worst four-wheel zero was 474.521 ms at up to 0.05 m/s.
+  See RoboHiTec OS `docs/validation/stack-4wd-command-loss-fix-2026-12-13.md`.
+- [ ] Recheck degraded scheduling and native ARM64 timing with mock hardware.
+  The longest observed drive interval left less than one 25 Hz period of margin.
+  The local build excluded the VMX interface. No target installation or
+  physical stopping evidence follows from these results.
 - [ ] Engineer independent motor-power stopping and resolve Titan watchdog behavior.
   The VMX-input-only E-stop remains an unresolved physical-control blocker.
   Use the [supervised native qualification runbook](NATIVE_QUALIFICATION.md)
@@ -255,3 +303,11 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
 The minimal hardware candidate supports `stack_4wd`; configuration export or
 simulation of other profiles is not physical support qualification. No Docker is
 required on the robot. No OS upgrade or automatic fleet rollout is included.
+
+### RGB-only camera service candidate — 2026-12-10
+
+- [x] Fixed RGB-only Humble launch and inactive signed development review payload;
+  13 isolated software tests and synthetic PC RGB receive/expiry check passed.
+- [ ] Review exact native ARM64 driver/device access and commissioned sensor-only
+  procedure; complete physical camera acceptance and trusted release signing.
+  See [camera-only candidate evidence](CAMERA_ONLY_CANDIDATE_2026-12-10.md).

@@ -212,6 +212,24 @@ ARM64 kernel on a disposable copy. The logs are in
 `~/studica_ws/log/rt-login-review.kSV0e8/`. Physical Ethernet and wireless
 assessments remain pending.
 
+### Pinned Humble camera dependency
+
+The Studica v2.2.0 RT factory build uses ARM64
+`ros-humble-diagnostic-updater` version `4.0.7-1jammy.20261106.185344`.
+The rebuilt Orbbec driver links to `libdiagnostic_updater.so`, which the
+baseline's 4.0.6 package does not provide. The
+[package lock](../deployment/factory/studica-rt-humble-lock.json) identifies
+the archive and its SHA-256. The [APT preference](../deployment/factory/studica-rt-humble.pref)
+sets the pinned build to priority 1001 and excludes other versions.
+
+For an offline rebuild, verify the archive against the signed ARM64 repository
+index and the lock. Install it on the disposable RT image root and install
+the preference as `/etc/apt/preferences.d/studica-rt-humble.pref`. Record
+the installed dpkg inventory and confirm that `apt-cache policy
+ros-humble-diagnostic-updater` reports the locked version as both installed
+and candidate. Update the lock and preference together when qualifying a
+different package build.
+
 ## Intended boot sequence
 
 The factory candidate is explicitly uncommissioned. Its only enabled Studica

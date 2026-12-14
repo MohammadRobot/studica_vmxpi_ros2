@@ -1,0 +1,9 @@
+Explanation: Studica v2.2.0 RT camera runtime requires libdiagnostic_updater.so.
+Package: ros-humble-diagnostic-updater
+Pin: version 4.0.7-1jammy.20261106.185344
+Pin-Priority: 1001
+
+Explanation: Keep the exact RT image dependency until the camera build is requalified.
+Package: ros-humble-diagnostic-updater
+Pin: version *
+Pin-Priority: -1

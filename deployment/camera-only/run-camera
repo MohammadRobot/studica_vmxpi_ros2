@@ -1,0 +1,19 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Staged candidate only; no access to the legacy user-owned robot overlay.
+set -eo pipefail
+[[ $# -eq 0 ]] || exit 64
+[[ ! -e /etc/studica-factory-uncommissioned ]] || exit 78
+[[ ! -e /var/lib/studica/network-maintenance-in-progress ]] || exit 78
+# The driver overlay must be independently built/reviewed for ARM64.
+[[ -f /opt/studica/camera-only-driver/install/setup.bash ]] || exit 78
+# shellcheck source=/dev/null
+source /opt/ros/humble/setup.bash
+# shellcheck source=/dev/null
+source /opt/studica/camera-only-driver/install/setup.bash
+[[ "${ROS_DISTRO:-}" = humble ]] || exit 78
+export ROS_DOMAIN_ID=78 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=0
+# Require the target's separately approved discovery configuration.
+[[ -f /etc/studica/camera-only-cyclonedds.xml ]] || exit 78
+export CYCLONEDDS_URI=file:///etc/studica/camera-only-cyclonedds.xml
+exec ros2 launch /usr/share/studica-camera-only-candidate/rgb_camera.launch.py

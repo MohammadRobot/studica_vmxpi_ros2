@@ -1,0 +1,8 @@
+{
+  "base": "Studica v2.2.0 RT / Ubuntu 22.04 / ROS 2 Humble",
+  "package": "ros-humble-diagnostic-updater",
+  "version": "4.0.7-1jammy.20261106.185344",
+  "architecture": "arm64",
+  "archive_sha256": "7913be02a6f2e35a2200770b190dcec685852c70d03023c4032b93286afcf46a",
+  "library": "/opt/ros/humble/lib/libdiagnostic_updater.so"
+}
