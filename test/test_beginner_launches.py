@@ -247,6 +247,41 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         self.assertTrue((ROOT / "maps" / "office_map.yaml").is_file())
         self.assertTrue((ROOT / "maps" / "office_map.pgm").is_file())
 
+    def test_stack_hardware_reserves_drive_deadline_margin(self):
+        with patch("_launch_helpers.get_package_share_directory", return_value=str(ROOT / "bringup")):
+            for profile, rate, expected in (
+                ("stack_4wd", "25", 0.36),
+                ("stack_4wd", None, 0.5),
+                ("class_4wd", "25", 0.5),
+            ):
+                with self.subTest(profile=profile, rate=rate):
+                    _, path = _profile_assets(profile, control_rate_hz=rate)
+                    config = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+                    params = config["robot_base_controller"]["ros__parameters"]
+                    self.assertEqual(params["cmd_vel_timeout"], expected)
+                    if rate:
+                        manager = config["controller_manager"]["ros__parameters"]
+                        self.assertEqual(manager["update_rate"], int(rate))
+
+    def test_stack_hardware_keeps_stricter_timeout_and_rejects_invalid_values(self):
+        root = ROOT / "bringup"
+        profile = root / "config" / "profiles" / "stack_4wd"
+        robot = yaml.safe_load((profile / "robot_profile.yaml").read_text())
+        controllers = yaml.safe_load((profile / "robot_controllers.yaml").read_text())
+        drive = controllers["robot_base_controller"]["ros__parameters"]
+        with patch("_launch_helpers.get_package_share_directory", return_value=str(root)):
+            for value in (0.3, 0, -1, True, 0.51, float("nan"), None):
+                drive["cmd_vel_timeout"] = value
+                with self.subTest(timeout=value), patch(
+                    "_launch_helpers.yaml.safe_load", side_effect=[robot, controllers]
+                ):
+                    if value == 0.3:
+                        _profile_assets("stack_4wd", control_rate_hz="25")
+                        self.assertEqual(drive["cmd_vel_timeout"], value)
+                    else:
+                        with self.assertRaises(ValueError):
+                            _profile_assets("stack_4wd", control_rate_hz="25")
+
     def test_classroom_drive_controller_has_a_short_command_timeout(self):
         controller_file = (
             ROOT / "bringup" / "config" / "profiles" / "class_4wd" / "robot_controllers.yaml"

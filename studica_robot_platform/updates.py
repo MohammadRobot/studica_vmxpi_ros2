@@ -283,8 +283,18 @@ def _safe_member(member: tarfile.TarInfo, release_root: str) -> None:
         raise UpdateError(f"archive member ownership is not root: {name}")
     if member.issym() or member.islnk():
         target = PurePosixPath(member.linkname)
-        if target.is_absolute() or ".." in target.parts:
+        if target.is_absolute() or (member.islnk() and ".." in target.parts):
             raise UpdateError(f"unsafe archive link: {name}")
+        if member.issym():
+            # Merged ROSIDL installs use relative links to the canonical lib
+            # directory. Allow leading parent components only: the containing
+            # directory is checked for link ancestors before extraction.
+            descended = False
+            for part in target.parts:
+                if part == ".." and descended:
+                    raise UpdateError(f"unsafe archive link: {name}")
+                if part != "..":
+                    descended = True
         resolved = posixpath.normpath(posixpath.join(
             posixpath.dirname(name) if member.issym() else "", member.linkname))
         if not resolved.startswith(release_root + "/"):

@@ -189,6 +189,16 @@ def test_archive_links_cannot_escape_or_replace_ancestors():
         _safe_member(member, root)
 
 
+def test_archive_accepts_contained_rosidl_relative_library_link():
+    from studica_robot_platform.updates import _safe_member
+
+    root = "opt/studica/releases/1.0.0"
+    member = tarfile.TarInfo(root + "/install/local/lib/python3.10/dist-packages/messages/generator.so")
+    member.type = tarfile.SYMTYPE
+    member.linkname = "../../../../../lib/generator.so"
+    _safe_member(member, root)
+
+
 @pytest.mark.parametrize("qualified", [False, True])
 def test_development_bundle_requires_signed_qualification(tmp_path, qualified):
     artifact, public, envelope = signed_envelope(tmp_path, development=True, qualified=qualified)

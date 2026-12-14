@@ -393,6 +393,14 @@ inline bool finite_command(const Command & command) noexcept
          std::isfinite(command.angular_y) && std::isfinite(command.angular_z);
 }
 
+// For physical application input, reserve one timer tick for phase and
+// one for scheduling and publication. Never extend a shorter configured limit.
+// The node validates a 10..200 Hz wall timer before using this calculation.
+inline double application_freshness_limit(double timeout, double rate_hz) noexcept
+{
+  return std::min(timeout, 0.250 - 2.0 / rate_hz);
+}
+
 inline Evaluation evaluate(
   RobotState state, const Command & command, bool has_command,
   double received_at, double now, std::size_t publisher_count,

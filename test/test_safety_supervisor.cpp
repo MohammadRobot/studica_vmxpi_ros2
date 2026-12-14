@@ -18,6 +18,21 @@ const std::vector<std::string> kHardwareSafetyNames = {
   "start_led_on", "stop_led_on"};
 }  // namespace
 
+TEST(SafetyDeadline, HardwareApplicationReservesTimeBeforeDeadline)
+{
+  EXPECT_DOUBLE_EQ(safety::application_freshness_limit(0.25, 50.0), 0.21);
+  EXPECT_DOUBLE_EQ(safety::application_freshness_limit(0.15, 50.0), 0.15);
+  for (const double rate : {10.0, 25.0, 50.0, 200.0}) {
+    const double age = safety::application_freshness_limit(0.5, rate);
+    EXPECT_GT(age, 0.0);
+    EXPECT_LE(age + 1.0 / rate, 0.25);
+    EXPECT_EQ(
+      safety::evaluate(
+        safety::RobotState::ARMED, {}, true, 0.0, age + 0.001, 1U, age, {}).decision,
+      safety::CommandDecision::STALE);
+  }
+}
+
 TEST(SafetyStateMachine, BootsDisarmedAndRequiresAllArmConditions)
 {
   safety::RobotStateMachine machine;

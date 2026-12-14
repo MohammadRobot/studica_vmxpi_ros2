@@ -171,9 +171,12 @@ def main():
         )
         command = Twist()
         command.linear.x = 0.2
+        last_command_ns = None
 
         def publish_enabled_command():
+            nonlocal last_command_ns
             node.safety_publisher.publish(enabled)
+            last_command_ns = time.monotonic_ns()
             node.command_publisher.publish(command)
 
         spin_until(
@@ -187,6 +190,8 @@ def main():
         spin_until(node, lambda: node.state == "FAULT"
                    and abs(node.output.twist.linear.x) < 1.0e-9,
                    2.0, lambda: node.safety_publisher.publish(enabled))
+        elapsed_ns = time.monotonic_ns() - last_command_ns
+        assert elapsed_ns <= 250_000_000, f"fault and zero observed after {elapsed_ns} ns"
         spin_for(node, 0.4, publish_enabled_command)
         assert node.state == "FAULT"
         assert abs(node.output.twist.linear.x) < 1.0e-9

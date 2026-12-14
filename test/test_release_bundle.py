@@ -211,6 +211,20 @@ class ReleaseBundleTest(unittest.TestCase):
             second, _ = fixture.build(Path(temporary) / "output-b")
             self.assertEqual(first.read_bytes(), second.read_bytes())
 
+    def test_archive_removes_inherited_group_write_permissions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "payload"
+            root.mkdir(mode=0o775)
+            root.chmod(0o775)
+            executable = root / "maintenance.py"
+            executable.write_text("#!/usr/bin/python3\n")
+            executable.chmod(0o775)
+            artifact = Path(temporary) / "payload.tar.gz"
+            BUILDER.create_deterministic_archive(root, artifact, EPOCH)
+            with tarfile.open(artifact) as archive:
+                self.assertEqual(archive.getmember(".").mode, 0o755)
+                self.assertEqual(archive.getmember("maintenance.py").mode, 0o755)
+
     def test_prohibited_target_package_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             fixture = ReleaseFixture(temporary)

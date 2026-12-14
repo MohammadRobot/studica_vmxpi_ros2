@@ -156,6 +156,14 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
         manager_params["update_rate"] = rate
         rate_suffix = f"_{rate}hz"
 
+        if profile_name == "stack_4wd" and controller_type == "diff_drive_controller/DiffDriveController":
+            # The 500 ms observation deadline includes controller scheduling,
+            # deceleration and feedback. Reserve three 25 Hz ticks plus 20 ms.
+            timeout = controller_params.get("cmd_vel_timeout")
+            if type(timeout) not in (float, int) or not 0 < timeout <= 0.5:
+                raise ValueError("Stack cmd_vel_timeout must be in (0, 0.5]")
+            controller_params["cmd_vel_timeout"] = min(timeout, 0.36)
+
         # A drive controller cannot publish more frequently than the manager
         # updates it. This keeps hardware odometry at the selected loop rate.
         if "publish_rate" in controller_params:

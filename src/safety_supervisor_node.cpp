@@ -68,6 +68,13 @@ public:
       "max_angular_acceleration", 3.0);
     validateParameters();
     joystick_source_ = control_source_ == "joystick";
+    if (hardware_mode_ && !joystick_source_) {
+      // Both the receive callback and the periodic evaluator must use the
+      // same early cutoff. Keep the configured deadline visible via ROS.
+      command_timeout_ = safety::application_freshness_limit(command_timeout_, publish_rate_);
+      RCLCPP_INFO(
+        get_logger(), "Hardware application freshness cutoff %.6f s", command_timeout_);
+    }
     active_input_topic_ = joystick_source_ ? joystick_input_topic_ : input_topic_;
     hardware_disarm_inhibit_ = hardware_mode_;
     parameter_callback_ = this->add_on_set_parameters_callback(

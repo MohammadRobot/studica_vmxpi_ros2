@@ -596,6 +596,11 @@ def add_deterministic_tree(
         info.gid = 0
         info.uname = "root"
         info.gname = "root"
+        # The independent maintenance runtime must be writable only by root.
+        # Preserve execute/read bits while removing inherited group write bits
+        # from merged colcon payloads.
+        if not info.issym():
+            info.mode &= ~0o022
         info.mtime = epoch
         info.pax_headers = {}
         if info.isfile():
