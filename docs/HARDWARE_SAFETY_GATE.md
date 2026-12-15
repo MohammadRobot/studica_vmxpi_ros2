@@ -1,6 +1,6 @@
 # Physical Hardware Safety Gate
 
-This document records the Phase 2 hardware gate for the physical `stack_4wd`
+This document records the Phase 2 hardware gate for the physical `studica_stack_4wd`
 robot. The deterministic logic and VMX/Titan enforcement are implemented for a
 four-button panel and two status LEDs. Input acceptance began on 2026-08-28,
 lifted-wheel validation completed on 2026-09-02, and the complete DIO 8--13 panel
@@ -69,7 +69,7 @@ not been demonstrated and is a production hardware blocker.
 
 | Field | Recorded value | Acceptance status |
 |---|---|---|
-| Robot profile | `stack_4wd` | Confirmed physical profile |
+| Robot profile | `stack_4wd` (now `studica_stack_4wd`) | Confirmed physical profile |
 | `ESTOP_OK` input | VMX FlexDIO channel `8` | Operator-confirmed connection on 2026-08-28 |
 | VMX input bias | Pull-up | Confirmed in `studica_driver::DIO` input initialization |
 | E-stop status contact | Normally closed from channel 8 signal to VMX ground when healthy | Input sequence passed on 2026-08-28 |
@@ -432,9 +432,9 @@ instance that owns Titan and the IMU. It:
    complete control cycle before accepting motion after enable;
 6. exports read-only gate state for the supervisor and diagnostics.
 
-The `stack_4wd` profile uses the confirmed channel 8--13 panel. Other physical
+The `studica_stack_4wd` profile uses the confirmed channel 8--13 panel. Other physical
 profiles keep `-1` for all panel channel parameters, which `VmxSystemHardware`
-rejects before it opens motor control. The `stack_4wd` revision is approved for
+rejects before it opens motor control. The `studica_stack_4wd` revision is approved for
 supervised operation but not for unattended boot until the remaining production
 fixtures pass.
 

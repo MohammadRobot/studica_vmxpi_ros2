@@ -14,7 +14,7 @@ SPEC.loader.exec_module(RUNTIME)
 
 def test_hardware_simulated_clock_rejected_before_profile_resolution():
     context = LaunchContext()
-    context.launch_configurations.update(robot_profile='stack_4wd', use_hardware='true',
+    context.launch_configurations.update(robot_profile='studica_stack_4wd', use_hardware='true',
                                          use_imu_odometry='true', use_sim_time='true')
     with pytest.raises(ValueError, match='use_sim_time'):
         RUNTIME._set_runtime_controller_file(context)

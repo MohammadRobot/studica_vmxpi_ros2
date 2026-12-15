@@ -11,6 +11,7 @@ import re
 import stat
 import subprocess
 
+from studica_robot_platform.profile_names import resolve_profile_directory
 from studica_robot_platform.updates import (
     UpdateError, _atomic_json, _sync_directory, extract_verified_release,
     sha256_file, switch_current, verify_manifest,
@@ -26,7 +27,6 @@ PUBLIC_RECEIPT = Path('etc/studica-factory-image.json')
 CONFIG_FILES = (
     'minimal.json', 'minimal.env', 'device.json', 'calibration.json',
     'model-selection.json', 'robot-configuration.json',
-    'profiles/stack_4wd/robot_profile.yaml', 'profiles/stack_4wd/robot_controllers.yaml',
     'network-review/receipt.json',
 )
 MAINTENANCE = Path('opt/studica/maintenance')
@@ -45,7 +45,11 @@ def read_json(path):
 
 
 def input_digests(root):
-    paths = [Path('etc/studica') / name for name in CONFIG_FILES]
+    config = Path('etc/studica')
+    profile = resolve_profile_directory(root / config / 'profiles', 'studica_stack_4wd')
+    paths = [config / name for name in CONFIG_FILES]
+    paths.extend(profile.relative_to(root) / name
+                 for name in ('robot_profile.yaml', 'robot_controllers.yaml'))
     paths.append(MAINTENANCE / 'SHA256SUMS')
     result = {}
     for path in paths:

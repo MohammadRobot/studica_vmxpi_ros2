@@ -91,7 +91,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         expected = {
             "sim.launch.py": (
                 '"maze"',
-                '"class_4wd"',
+                '"robot_4wd"',
                 '"use_point_cloud"',
                 'executable="depth_to_pointcloud.py"',
                 'executable="point_cloud_filter.py"',
@@ -104,7 +104,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
             ),
             "robot.launch.py": (
                 '"mode": "hardware"',
-                'default_value="stack_4wd"',
+                'default_value="studica_stack_4wd"',
                 '"robot_profile": robot_profile',
                 '"use_lidar": use_lidar',
                 '"use_monitoring": "true"',
@@ -141,7 +141,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
             ),
             "navigation.launch.py": (
                 '"office_map.yaml"',
-                "'stack_4wd' if '",
+                "'studica_stack_4wd' if '",
                 '"robot_profile": robot_profile',
                 '"nav2_bringup"',
                 'choices=["gz_sim", "hardware"]',
@@ -204,7 +204,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         bringup = (LAUNCH_DIR / "bringup.launch.py").read_text(encoding="utf-8")
         runtime = (LAUNCH_DIR / "_robot_runtime.launch.py").read_text(encoding="utf-8")
         self.assertIn('"_robot_runtime.launch.py"', bringup)
-        self.assertIn('"class_4wd"', bringup)
+        self.assertIn('"robot_4wd"', bringup)
         self.assertIn('package="joy"', bringup)
         self.assertIn('package="teleop_twist_joy"', bringup)
         self.assertIn('"use_joystick",', bringup)
@@ -250,9 +250,9 @@ class BeginnerLaunchContractTest(unittest.TestCase):
     def test_stack_hardware_reserves_drive_deadline_margin(self):
         with patch("_launch_helpers.get_package_share_directory", return_value=str(ROOT / "bringup")):
             for profile, rate, expected in (
-                ("stack_4wd", "25", 0.36),
-                ("stack_4wd", None, 0.5),
-                ("class_4wd", "25", 0.5),
+                ("studica_stack_4wd", "25", 0.36),
+                ("studica_stack_4wd", None, 0.5),
+                ("robot_4wd", "25", 0.5),
             ):
                 with self.subTest(profile=profile, rate=rate):
                     _, path = _profile_assets(profile, control_rate_hz=rate)
@@ -265,7 +265,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
 
     def test_stack_hardware_keeps_stricter_timeout_and_rejects_invalid_values(self):
         root = ROOT / "bringup"
-        profile = root / "config" / "profiles" / "stack_4wd"
+        profile = root / "config" / "profiles" / "studica_stack_4wd"
         robot = yaml.safe_load((profile / "robot_profile.yaml").read_text())
         controllers = yaml.safe_load((profile / "robot_controllers.yaml").read_text())
         drive = controllers["robot_base_controller"]["ros__parameters"]
@@ -276,15 +276,15 @@ class BeginnerLaunchContractTest(unittest.TestCase):
                     "_launch_helpers.yaml.safe_load", side_effect=[robot, controllers]
                 ):
                     if value == 0.3:
-                        _profile_assets("stack_4wd", control_rate_hz="25")
+                        _profile_assets("studica_stack_4wd", control_rate_hz="25")
                         self.assertEqual(drive["cmd_vel_timeout"], value)
                     else:
                         with self.assertRaises(ValueError):
-                            _profile_assets("stack_4wd", control_rate_hz="25")
+                            _profile_assets("studica_stack_4wd", control_rate_hz="25")
 
     def test_classroom_drive_controller_has_a_short_command_timeout(self):
         controller_file = (
-            ROOT / "bringup" / "config" / "profiles" / "class_4wd" / "robot_controllers.yaml"
+            ROOT / "bringup" / "config" / "profiles" / "robot_4wd" / "robot_controllers.yaml"
         )
         controllers = yaml.safe_load(controller_file.read_text(encoding="utf-8"))
         timeout = controllers["robot_base_controller"]["ros__parameters"]["cmd_vel_timeout"]
@@ -295,14 +295,14 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         root = ROOT / "bringup"
         with patch("_launch_helpers.get_package_share_directory", return_value=str(root)):
             for profile, use_gz_sim, expected_radius in (
-                ("class_omni", True, 0.07071067811865475),
-                ("class_omni", False, 0.05),
-                ("class_mecanum", True, 0.05),
+                ("worldskills_amr_omni", True, 0.07071067811865475),
+                ("worldskills_amr_omni", False, 0.05),
+                ("worldskills_amr_mecanum", True, 0.05),
             ):
                 with self.subTest(profile=profile, use_gz_sim=use_gz_sim):
                     _, path = _profile_assets(profile, use_gz_sim=use_gz_sim)
                     controllers = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-                    name = f"{profile.removeprefix('class_')}_base_controller"
+                    name = f"{profile.removeprefix('worldskills_amr_')}_base_controller"
                     radius = controllers[name]["ros__parameters"]["kinematics.wheels_radius"]
                     self.assertAlmostEqual(radius, expected_radius)
 
@@ -333,7 +333,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         self.assertGreaterEqual(float(params["loop_match_minimum_response_fine"]), 0.6)
 
     def test_stack_4wd_uses_confirmed_physical_geometry_and_calibration(self):
-        profile_dir = ROOT / "bringup" / "config" / "profiles" / "stack_4wd"
+        profile_dir = ROOT / "bringup" / "config" / "profiles" / "studica_stack_4wd"
         profile = yaml.safe_load(
             profile_dir.joinpath("robot_profile.yaml").read_text(encoding="utf-8")
         )
@@ -399,9 +399,9 @@ class BeginnerLaunchContractTest(unittest.TestCase):
             return_value=str(ROOT / "bringup"),
         ):
             _profile, hardware_controllers_file = _profile_assets(
-                "class_4wd", control_rate_hz="50"
+                "robot_4wd", control_rate_hz="50"
             )
-            _profile, simulation_controllers_file = _profile_assets("class_4wd")
+            _profile, simulation_controllers_file = _profile_assets("robot_4wd")
 
         hardware = yaml.safe_load(
             Path(hardware_controllers_file).read_text(encoding="utf-8")
@@ -443,7 +443,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
             ):
                 context = LaunchContext()
                 context.launch_configurations.update(
-                    robot_profile="class_4wd",
+                    robot_profile="robot_4wd",
                     use_hardware="true",
                     use_imu_odometry="true",
                     use_sim_time="false",
@@ -469,7 +469,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
             return_value=str(ROOT / "bringup"),
         ):
             _profile, fused_controllers_file = _profile_assets(
-                "class_4wd",
+                "robot_4wd",
                 control_rate_hz="25",
                 enable_odom_tf=False,
             )
@@ -547,7 +547,7 @@ class BeginnerLaunchContractTest(unittest.TestCase):
             for value in ("0", "-1", "50.5", "invalid"):
                 with self.subTest(value=value):
                     with self.assertRaises(ValueError):
-                        _profile_assets("class_4wd", control_rate_hz=value)
+                        _profile_assets("robot_4wd", control_rate_hz=value)
 
 
 if __name__ == "__main__":

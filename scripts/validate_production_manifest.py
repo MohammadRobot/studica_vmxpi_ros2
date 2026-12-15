@@ -284,7 +284,7 @@ def validate_manifest(root: Path, manifest: dict[str, Any]) -> list[str]:
     if (
         production_marker.get("profile") != "vmxpi-production-install-v1"
         or production_marker.get("production_install") is not True
-        or production_marker.get("hardware_profile") != "stack_4wd"
+        or production_marker.get("hardware_profile") not in ("studica_stack_4wd", "stack_4wd")
         or production_marker.get("platform") != expected_marker_platform
     ):
         failures.append("production install marker does not match the runtime profile")

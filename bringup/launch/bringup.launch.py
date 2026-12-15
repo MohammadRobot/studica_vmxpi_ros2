@@ -58,7 +58,7 @@ def _runtime_actions(context, *args, **kwargs):
 
     mode = LaunchConfiguration("mode").perform(context).strip().lower()
     gui = LaunchConfiguration("gui").perform(context)
-    robot_profile = LaunchConfiguration("robot_profile").perform(context)
+    robot_profile = LaunchConfiguration("robot_profile").perform(context).strip()
     use_sim_time = LaunchConfiguration("use_sim_time").perform(context).strip()
     use_lidar = LaunchConfiguration("use_lidar").perform(context).strip()
     use_camera = LaunchConfiguration("use_camera").perform(context).strip()
@@ -128,12 +128,13 @@ def _runtime_actions(context, *args, **kwargs):
         # Keep a safe default when wrappers don't pass an explicit RViz config.
         rviz_config_file = os.path.join(pkg_share, "description", "robot", "rviz", "robot.rviz")
     (
-        _profile_file,
+        profile_file,
         _controllers_file,
         drive_controller_name,
         drive_controller_type,
         drive_wheel_layout,
     ) = validate_profile_for_launch(pkg_share, robot_profile)
+    robot_profile = Path(profile_file).parent.name
     drive_cmd_topic, drive_odom_topic = drive_topics(
         drive_controller_name, drive_controller_type
     )
@@ -324,7 +325,7 @@ def generate_launch_description():
             ),
             _declare_arg(
                 "robot_profile",
-                "class_4wd",
+                "robot_4wd",
                 "Robot profile under config/profiles.",
             ),
             _declare_arg(

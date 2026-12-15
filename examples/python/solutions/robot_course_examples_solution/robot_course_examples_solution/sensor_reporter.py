@@ -21,7 +21,7 @@ class SensorReporter(Node):
     def __init__(self) -> None:
         super().__init__("sensor_reporter_solution")
         self._latest_xy: Optional[Tuple[float, float]] = None
-        self.declare_parameter("robot_name", "class_4wd")
+        self.declare_parameter("robot_name", "robot_4wd")
         self.declare_parameter("report_period_sec", 1.0)
 
         self._summary_publisher = self.create_publisher(String, "/apps/odom_summary", 10)

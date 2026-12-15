@@ -828,7 +828,7 @@ def build_release_bundle(
                 "repository": "https://github.com/MohammadRobot/studica_vmxpi_ros2.git",
             },
             "platform": profile["platform"],
-            "hardware_profile": "stack_4wd",
+            "hardware_profile": "studica_stack_4wd",
             "builder": ({
                 "profile": builder_profile["profile"],
                 "method": "native-colcon",

@@ -1,18 +1,34 @@
 # Advanced Robot Profiles
 
 Profiles are an instructor/advanced feature. The classroom default is always
-`class_4wd`; application code continues to publish `/cmd_vel` and subscribe to the
+`robot_4wd`; application code continues to publish `/cmd_vel` and subscribe to the
 standard feedback topics regardless of the controller used internally.
 
 The retained variants are:
 
-| Profile | Layout | Intended use |
-|---|---|---|
-| `class_4wd` | four-wheel differential | tested course default |
-| `stack_4wd` | compact four-wheel differential | measured physical robot; reuses class meshes |
-| `class_2wd` | two-wheel differential | advanced variant lesson |
-| `class_mecanum` | four mecanum wheels | advanced holonomic lesson |
-| `class_omni` | four omni wheels | advanced holonomic lesson |
+| Profile | Previous names | Layout | Intended use |
+|---|---|---|---|
+| `worldskills_amr_2wd` | `class_2wd` | two-wheel differential | advanced variant lesson |
+| `robot_4wd` | `class_4wd` | four-wheel differential | tested course default |
+| `worldskills_amr_4wd` | — | four-wheel differential | WorldSkills chassis with 120 mm wheels |
+| `worldskills_amr_mecanum` | `class_mecanum` | four mecanum wheels | advanced holonomic lesson |
+| `worldskills_amr_omni` | `class_omni` | four omni wheels | advanced holonomic lesson |
+| `studica_stack_4wd` | `stack_4wd` | compact four-wheel differential | measured physical robot |
+
+An existing profile folder takes precedence over an alias with the same name.
+When that folder is absent, the previous names still resolve to their renamed
+profiles. The runtime also reads calibrated profiles stored under previous names.
+
+The WorldSkills 4WD and mecanum profiles share the chassis, sensor mounts, and
+wheel centres. Their wheel models, dimensions, and drive controllers are
+specific to each profile.
+
+After sourcing the simulation environment, launch one profile at a time.
+
+```bash
+ros2 launch studica_vmxpi_ros2 bringup.launch.py mode:=gz_sim \
+  robot_profile:=worldskills_amr_mecanum world:=maze gui:=true use_joystick:=true
+```
 
 Do not rename a variant to make it the default. Select it explicitly through
 advanced `bringup.launch.py` only after its simulation acceptance passes.
@@ -35,7 +51,7 @@ Use a workspace variable instead of a machine-specific path:
 
 ```bash
 cd "$STUDICA_WS/src/studica_vmxpi_ros2"
-./scripts/create_profile.sh my_robot_4wd --from-profile class_4wd
+./scripts/create_profile.sh my_robot_4wd --from-profile robot_4wd
 ```
 
 Names may contain letters, numbers, underscores, and hyphens. A name should
@@ -77,12 +93,12 @@ robot. The generated box then uses the same dimensions as collision and
 inertia. Enable a custom mesh only after its native scale matches the physical
 body.
 
-The `stack_4wd` profile reuses the existing chassis, wheel, and sensor meshes.
+The `studica_stack_4wd` profile reuses the existing chassis, wheel, and sensor meshes.
 `chassis_mesh_scale` controls only the chassis visual; its collision, inertia,
 TF, and navigation footprint continue to use measured profile geometry. Its
 initial geometry, hardware mapping, and odometry calibration are the values
-confirmed during physical testing. Keep future `stack_4wd` calibration changes
-in that profile rather than changing `class_4wd`.
+confirmed during physical testing. Keep future `studica_stack_4wd` calibration changes
+in that profile rather than changing `robot_4wd`.
 
 LiDAR, camera, and IMU XYZ/RPY values are measured relative to `chassis_link`.
 Angles use radians. `laser_pos_z` identifies the scan plane; any retained
@@ -147,7 +163,7 @@ Use `-1` only for a genuinely unused channel. At least one left and one right
 motor are required. `diff_4wd`, `mecanum`, and `omni` require all four channels.
 Set every inversion value explicitly.
 
-The `class_4wd` and `stack_4wd` hardware profiles require `velocity_pid`, PID
+The `robot_4wd` and `studica_stack_4wd` hardware profiles require `velocity_pid`, PID
 type `mcv2`, and confirmed firmware support. There is no silent open-loop fallback.
 
 ## Validate without motion

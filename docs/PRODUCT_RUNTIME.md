@@ -18,7 +18,7 @@ Use `audit_vmxpi_runtime.py --domain-id 11` for a corresponding runtime audit.
 Identity, pairing, certificates and calibration live outside releases in
 `/etc/studica` and `/var/lib/studica`. Installation preserves existing config;
 review new defaults when upgrading. Hardware profiles are initially copied to
-`/etc/studica/profiles/stack_4wd`; the hardware runtime uses that persistent
+`/etc/studica/profiles/studica_stack_4wd`; the hardware runtime uses that persistent
 profile. Each newly provisioned robot uses its unique `studica-<id>.local`
 hostname. Record that name and certificate with the classroom inventory.
 

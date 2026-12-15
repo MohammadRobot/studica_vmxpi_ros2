@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from studica_robot_platform.configuration import compose, digest, exact
+from studica_robot_platform.profile_names import canonical_profile_name, resolve_profile_directory
 
 SCHEMA = 'studica.robot-catalog/1'
 SELECTION_SCHEMA = 'studica.model-selection/1'
@@ -58,7 +59,7 @@ def available(profile_root, profile_id):
     if profile_id is None:
         return False
     root = Path(profile_root).resolve()
-    path = root / profile_id
+    path = resolve_profile_directory(root, profile_id)
     # Colcon --symlink-install links individual YAML assets back to source.
     # The selected profile directory must stay in the explicit trusted root;
     # file availability follows the same layout accepted by compose().
@@ -86,14 +87,19 @@ def select(catalog, model_id, device, calibration, profile_root, validator_path)
         raise ValueError('unknown model')
     if not available(profile_root, entry['profile_id']):
         raise ValueError('model has no available reviewed profile')
-    if not isinstance(device, dict) or device.get('robot_profile') != entry['profile_id']:
+    requested_profile = device.get('robot_profile') if isinstance(device, dict) else None
+    if (not isinstance(requested_profile, str)
+            or canonical_profile_name(requested_profile)
+            != canonical_profile_name(entry['profile_id'])
+            or resolve_profile_directory(profile_root, requested_profile)
+            != resolve_profile_directory(profile_root, entry['profile_id'])):
         raise ValueError('device profile differs from model selection; review explicit migration')
     inputs, configuration = compose(profile_root, device, calibration, validator_path)
     if configuration['drive']['layout'] != entry['drive_family_hint']:
         raise ValueError('catalog drive family differs from validated profile')
     selection = {
         'schema': SELECTION_SCHEMA, 'evidence_scope': 'offline_selection',
-        'model_id': model_id, 'profile_id': entry['profile_id'],
+        'model_id': model_id, 'profile_id': configuration['profile_id'],
         'catalog_sha256': digest(catalog), 'model_sha256': digest(entry),
         'device_id': configuration['device_id'],
         'configuration_sha256': configuration['configuration_sha256'],

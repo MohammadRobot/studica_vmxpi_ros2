@@ -107,7 +107,7 @@ ros2 launch studica_vmxpi_ros2 navigation.launch.py [arguments]
 | Argument | Default | Purpose |
 |---|---|---|
 | `mode` | `gz_sim` | Use the local office simulation or the PC-side `hardware` client |
-| `robot_profile` | `class_4wd` in simulation; `stack_4wd` in hardware | Geometry used by simulation and the Nav2 footprint |
+| `robot_profile` | `robot_4wd` in simulation; `studica_stack_4wd` in hardware | Geometry used by simulation and the Nav2 footprint |
 | `gui` | `true` | Start RViz |
 | `gz_headless` | `false` | Run Gazebo without its graphical client |
 | `map` | office map in simulation; `~/studica_ws/project_maps/real_robot_map.yaml` in hardware | Map YAML loaded by the map server and AMCL |
@@ -154,7 +154,7 @@ ros2 launch studica_vmxpi_ros2 robot.launch.py [arguments]
 
 | Argument | Default | Purpose |
 |---|---|---|
-| `robot_profile` | `stack_4wd` | Physical profile below `bringup/config/profiles` |
+| `robot_profile` | `studica_stack_4wd` | Physical profile below `bringup/config/profiles` |
 | `use_lidar` | `true` | Start the YDLidar driver |
 | `use_camera` | `true` | Start the Orbbec low-load depth stream |
 | `use_camera_color` | `false` | Also start 640×480 color at 15 Hz |
@@ -240,7 +240,7 @@ ros2 launch studica_vmxpi_ros2 bringup.launch.py [arguments]
 | `mode` | `gz_sim` | Select `gz_sim`, `hardware`, or `mock` |
 | `gui` | `false` | Start RViz |
 | `rviz_config_file` | project `robot.rviz` | Absolute RViz configuration path |
-| `robot_profile` | `class_4wd` | Profile below `bringup/config/profiles` |
+| `robot_profile` | `robot_4wd` | Profile below `bringup/config/profiles` |
 | `use_sim_time` | empty/automatic | Override the clock selection |
 | `use_ground_truth_odom_tf` | `false` | Use Gazebo ground-truth `/odom` and `/tf` |
 | `hardware_control_rate_hz` | `25` | Hardware-only `ros2_control` and odometry rate |

@@ -1,6 +1,6 @@
 # Studica Stack 4WD robot wiring
 
-Device `classroom-01`, profile `stack_4wd`. This drawing combines the
+Device `classroom-01`, profile `studica_stack_4wd`. This drawing combines the
 recorded power arrangement, historical hardware observations and the current
 ROS 2 profile. A technician still needs to reconcile it with the installed
 cables and connector labels before it can be accepted as a complete as-built
@@ -70,7 +70,7 @@ manufacturer's documentation for the identified board and power accessories.
 
 Wheel names are relative to the direction of travel when the robot faces
 forward. The table is the current configuration in
-[`robot_profile.yaml`](../bringup/config/profiles/stack_4wd/robot_profile.yaml).
+[`robot_profile.yaml`](../bringup/config/profiles/studica_stack_4wd/robot_profile.yaml).
 It should be compared with the physical cable labels.
 
 | Titan port | Wheel | Motor software inversion | Encoder software inversion |

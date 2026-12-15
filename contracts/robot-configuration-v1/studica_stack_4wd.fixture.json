@@ -3,22 +3,24 @@
   "evidence_scope": "offline_configuration",
   "device_id": "classroom-01",
   "domain_id": 78,
-  "environment": "simulation",
-  "profile_id": "class_2wd",
-  "configuration_sha256": "ca67ab0cb34f5d9a55116748c096005f5065285a0e1391a12032788a96c59036",
-  "profile_sha256": "28106d48cc8005ac11ed0451976ae529feff23fb38d6e3c13f773e2422068ffb",
-  "calibration_sha256": "80ea59c9cd81e796cd9330ecdc0532cc783b2d4f0c6bdbbd5441897dc6ec895c",
+  "environment": "hardware",
+  "profile_id": "studica_stack_4wd",
+  "configuration_sha256": "a4b85380781bd71a361b36fa97b8cc8387dfd0867ccf64af551bd0359d3d7134",
+  "profile_sha256": "be567b86b4f5625ad4fd1e6f9ed3fa9831fd9d31b109d89e7e86b301a4475806",
+  "calibration_sha256": "8745a86e5ae06fffcb94c825ece15731a13c8b3670c0d6cd7a276cddb5597b80",
   "software": {
     "ros_distro": "humble",
     "runtime_revision": null,
     "installed_artifact_sha256": null
   },
   "drive": {
-    "layout": "diff",
+    "layout": "diff_4wd",
     "controller_type": "diff_drive_controller/DiffDriveController",
     "joints": [
-      "left_wheel_joint",
-      "right_wheel_joint"
+      "front_left_wheel_joint",
+      "rear_left_wheel_joint",
+      "front_right_wheel_joint",
+      "rear_right_wheel_joint"
     ],
     "motors": [
       {
@@ -26,8 +28,16 @@
         "channel": 2
       },
       {
+        "slot": "left_rear",
+        "channel": 3
+      },
+      {
         "slot": "right_front",
         "channel": 0
+      },
+      {
+        "slot": "right_rear",
+        "channel": 1
       }
     ]
   },
@@ -42,7 +52,7 @@
     "/imu": "sensor_msgs/msg/Imu",
     "/scan": "sensor_msgs/msg/LaserScan"
   },
-  "clock": "simulation",
+  "clock": "system",
   "qualification": "unqualified",
   "motion_authorized": false
 }

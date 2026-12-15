@@ -7,7 +7,7 @@ ROS API and not proof of runtime state. No changes were made to RoboHiTec here.
 ## Files to consume
 
 `contracts/robot-configuration-v1/` contains device/calibration input examples
-and generated `stack_4wd.fixture.json` and `class_2wd.fixture.json` outputs.
+and generated `studica_stack_4wd.fixture.json` and `worldskills_amr_2wd.fixture.json` outputs.
 The authoritative generator is `studica_robot_platform/configuration.py`.
 The ROS executable is `studica_configuration.py`. It invokes the existing launch
 profile validator before and after applying calibration.

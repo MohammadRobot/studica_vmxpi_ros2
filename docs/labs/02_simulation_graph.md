@@ -58,7 +58,7 @@ ros2 topic echo /odom --once
 
 ## Expected output
 
-- Gazebo shows the `class_4wd` robot in the maze and RViz displays the model.
+- Gazebo shows the `robot_4wd` robot in the maze and RViz displays the model.
 - `/cmd_vel/joy`, `/joy`, `/odom`, `/imu`, `/scan`, and `/joint_states` are listed.
 - `/odom` has type `nav_msgs/msg/Odometry` and a publisher.
 - `/cmd_vel/joy` has type `geometry_msgs/msg/Twist`; the deadman teleop node is

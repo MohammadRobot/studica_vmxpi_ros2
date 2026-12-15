@@ -1,6 +1,6 @@
 # Robot Health and Titan Velocity PID
 
-This is the implementation reference for the supervised `stack_4wd` robot. The
+This is the implementation reference for the supervised `studica_stack_4wd` robot. The
 user-facing procedure is [Supervised hardware](HARDWARE.md).
 
 ## Safety guarantees
@@ -9,7 +9,7 @@ The hardware stack guarantees:
 
 - wheel radius has one source: `drive.wheel_radius_m`;
 - motion is refused until `hardware.wheel_radius_calibrated` is true;
-- `stack_4wd` requires Titan2 MCV2 encoder-velocity control;
+- `studica_stack_4wd` requires Titan2 MCV2 encoder-velocity control;
 - unsupported firmware never falls back to open-loop duty control;
 - target and measured signs use the same robot-frame convention;
 - unsafe input or feedback zeros every motor and latches a fault;
@@ -87,7 +87,7 @@ feedback age, freshness, saturation, and health level/message.
 
 ## Freshness policy
 
-The `stack_4wd` profile defaults to:
+The `studica_stack_4wd` profile defaults to:
 
 ```yaml
 hardware:
@@ -119,7 +119,7 @@ when `controller_temperature_safety_enabled` is `true`.
 
 The Titan `MCU_TEMP` frame provides whole and hundredths bytes without a unit
 flag. Hardware observations from firmware 2.0.5 have produced incompatible unit
-behaviour, so the `stack_4wd` profile explicitly marks this telemetry untrusted.
+behaviour, so the `studica_stack_4wd` profile explicitly marks this telemetry untrusted.
 The raw decoded value and age remain published, and the
 `temperature_safety_enabled` state interface is `0`, but the value is excluded
 from startup authorization, `drive_healthy`, and fault latching. Diagnostics

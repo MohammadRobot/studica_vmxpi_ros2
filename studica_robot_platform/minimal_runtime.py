@@ -24,8 +24,8 @@ def load_config(path):
         raise ValueError('device_id must be a lowercase device identifier')
     if type(config['domain_id']) is not int or not 0 <= config['domain_id'] <= 100:
         raise ValueError('domain_id must be an integer from 0 to 100')
-    if config['robot_profile'] != 'stack_4wd':
-        raise ValueError('minimal runtime currently supports only stack_4wd')
+    if config['robot_profile'] not in ('studica_stack_4wd', 'stack_4wd'):
+        raise ValueError('minimal runtime currently supports only studica_stack_4wd')
     if any(type(config[name]) is not bool for name in ('use_lidar', 'use_camera')):
         raise ValueError('sensor selections must be JSON booleans')
     return config
@@ -33,7 +33,7 @@ def load_config(path):
 
 def launch_command(config):
     return ['ros2', 'launch', 'studica_vmxpi_ros2', 'robot.launch.py',
-            'robot_profile:=stack_4wd', 'hardware_control_rate_hz:=25',
+            'robot_profile:=studica_stack_4wd', 'hardware_control_rate_hz:=25',
             'use_lidar:=' + str(config['use_lidar']).lower(),
             'use_camera:=' + str(config['use_camera']).lower(),
             'use_joystick:=false', 'control_source:=application',

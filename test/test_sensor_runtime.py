@@ -54,7 +54,7 @@ def test_both_production_wrappers_suspend_nounset_only_for_setup():
 
 def test_x2_matches_robot_profile_and_resolves_x2_parameters():
     profile = yaml.safe_load(
-        (ROOT / "bringup/config/profiles/stack_4wd/robot_profile.yaml").read_text()
+        (ROOT / "bringup/config/profiles/studica_stack_4wd/robot_profile.yaml").read_text()
     )
     assert profile["hardware"]["lidar_type"] == "x2"
     # Inspect the private launch's preset table without importing ROS or drivers.

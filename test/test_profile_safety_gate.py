@@ -19,9 +19,9 @@ if str(LAUNCH_DIR) not in sys.path:
 from profile_validation import validate_profile_files  # noqa: E402
 
 
-PROFILE_PATH = ROOT / "bringup" / "config" / "profiles" / "stack_4wd" / "robot_profile.yaml"
+PROFILE_PATH = ROOT / "bringup" / "config" / "profiles" / "studica_stack_4wd" / "robot_profile.yaml"
 CONTROLLERS_PATH = (
-    ROOT / "bringup" / "config" / "profiles" / "stack_4wd" / "robot_controllers.yaml"
+    ROOT / "bringup" / "config" / "profiles" / "studica_stack_4wd" / "robot_controllers.yaml"
 )
 
 
@@ -33,7 +33,7 @@ def validate(profile, tmp_path):
     profile_path = tmp_path / "robot_profile.yaml"
     profile_path.write_text(yaml.safe_dump(profile), encoding="utf-8")
     errors, *_ = validate_profile_files(
-        "stack_4wd", profile_path, CONTROLLERS_PATH
+        "studica_stack_4wd", profile_path, CONTROLLERS_PATH
     )
     return errors
 

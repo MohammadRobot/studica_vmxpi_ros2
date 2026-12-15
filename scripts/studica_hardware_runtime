@@ -8,7 +8,7 @@ set +u
 source /opt/ros/humble/setup.bash
 source "${release_root}/install/setup.bash"
 set -u
-if [[ -d /etc/studica/profiles/stack_4wd ]]; then
+if [[ -d /etc/studica/profiles/studica_stack_4wd || -d /etc/studica/profiles/stack_4wd ]]; then
   export STUDICA_PROFILE_ROOT=/etc/studica/profiles
 fi
 
@@ -16,7 +16,7 @@ role="${1:-hardware}"
 case "${role}" in
   hardware)
     exec ros2 launch studica_vmxpi_ros2 robot.launch.py \
-      robot_profile:=stack_4wd \
+      robot_profile:=studica_stack_4wd \
       use_lidar:=false \
       use_camera:=false \
       use_monitoring:=true \

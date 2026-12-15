@@ -148,15 +148,15 @@ sudo --preserve-env=ROS_DOMAIN_ID,RMW_IMPLEMENTATION,ROS_LOCALHOST_ONLY,CYCLONED
   '
 ```
 
-`robot.launch.py` selects the measured `stack_4wd` profile by default. Supply
-`robot_profile:=class_4wd` only when intentionally running that physical variant.
+`robot.launch.py` selects the measured `studica_stack_4wd` profile by default. Supply
+`robot_profile:=robot_4wd` only when intentionally running that physical variant.
 
 For the confirmed navigation setup that also displays the raw Gemini E cloud,
 use this as the final `ros2 launch` command inside the same root wrapper:
 
 ```bash
 exec ros2 launch studica_vmxpi_ros2 robot.launch.py \
-  robot_profile:=stack_4wd \
+  robot_profile:=studica_stack_4wd \
   use_lidar:=true \
   use_camera:=true \
   use_point_cloud:=true \
@@ -282,7 +282,7 @@ source "$STUDICA_WS/install/setup.bash"
 ros2 launch studica_vmxpi_ros2 navigation.launch.py \
   mode:=hardware \
   map:="$STUDICA_WS/project_maps/office_nav.yaml" \
-  robot_profile:=stack_4wd \
+  robot_profile:=studica_stack_4wd \
   use_point_cloud:=false \
   hardware_max_linear_speed:=0.20 \
   hardware_max_angular_speed:=0.35

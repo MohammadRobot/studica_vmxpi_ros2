@@ -31,7 +31,7 @@ def factory(tmp_path, monkeypatch):
     monkeypatch.setattr(status, 'service_states', forbidden)
     receipt = {'schema': 'studica.factory-image/1', 'startup_mode': 'status_only',
                'activation_authorized': False, 'device_id': 'classroom-01',
-               'model_id': 'stack_4wd', 'robot_profile': 'stack_4wd',
+               'model_id': 'stack_4wd', 'robot_profile': 'studica_stack_4wd',
                'domain_id': 78, 'configuration_sha256': HASH,
                'release_version': VERSION, 'arm64_archive_sha256': HASH}
     write(tmp_path, 'etc/studica-factory-image.json', receipt)
@@ -40,7 +40,7 @@ def factory(tmp_path, monkeypatch):
     write(tmp_path, 'etc/studica/robot-configuration.json', {
         'schema': 'studica.robot-configuration/1', 'evidence_scope': 'offline_configuration',
         'environment': 'hardware', 'motion_authorized': False, 'device_id': 'classroom-01',
-        'profile_id': 'stack_4wd', 'domain_id': 78, 'configuration_sha256': HASH,
+        'profile_id': 'studica_stack_4wd', 'domain_id': 78, 'configuration_sha256': HASH,
         'secret': 'must-not-leak'})
     for directory in [f'opt/studica/releases/{VERSION}', 'opt/studica/maintenance']:
         write(tmp_path, f'{directory}/metadata/release.json', {

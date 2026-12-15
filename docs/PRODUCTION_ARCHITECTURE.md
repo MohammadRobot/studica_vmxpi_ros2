@@ -17,7 +17,7 @@ Phase 2 integrates the fail-closed local enable and E-stop status gate into the
 VMX/Titan write boundary. It disables Titan and forces zero unless two valid
 active-low DIO samples, drive health, the boot-release sequence, and a new local
 enable edge all agree. The operator confirmed E-stop status on FlexDIO channel
-8 and separate local enable on channel 9; `stack_4wd` now records that pair.
+8 and separate local enable on channel 9; `studica_stack_4wd` now records that pair.
 Motor-power-disconnected acceptance passed on 2026-08-28. The failed tracking
 trial on 2026-08-29 is historical: lifted-wheel acceptance passed on 2026-09-02,
 followed by panel, joystick and SLAM floor testing on 2026-09-03. See

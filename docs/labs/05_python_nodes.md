@@ -93,7 +93,7 @@ ros2 service call /apps/report_now std_srvs/srv/Trigger '{}'
 
 - The package builds without Python syntax or missing-dependency errors.
 - The node logs that it is waiting for odometry, then publishes summaries such
-  as `class_4wd: x=0.000 m, y=0.000 m`.
+  as `robot_4wd: x=0.000 m, y=0.000 m`.
 - Verbose `/odom` information lists the application node as a subscriber.
 - The parameter changes to `lab_five_robot`, and later summaries use that name.
 - The Trigger response has `success: true` and returns the latest summary.

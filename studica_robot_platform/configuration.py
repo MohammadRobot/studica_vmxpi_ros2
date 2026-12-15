@@ -9,6 +9,8 @@ import tempfile
 
 import yaml
 
+from studica_robot_platform.profile_names import canonical_profile_name, resolve_profile_directory
+
 
 CONTRACT = 'studica.robot-configuration/1'
 SLOTS = ('left_front', 'left_rear', 'right_front', 'right_rear')
@@ -46,7 +48,13 @@ def compose(profile_root, device, calibration, validator_path):
           'calibration')
     if type(calibration['schema_version']) is not int or calibration['schema_version'] != 1:
         raise ValueError('unsupported calibration schema')
-    if any(calibration[k] != device[k] for k in ('device_id', 'robot_profile')):
+    name = device['robot_profile']
+    root = Path(profile_root).resolve()
+    directory = resolve_profile_directory(root, name)
+    if (calibration['device_id'] != device['device_id']
+            or not isinstance(calibration['robot_profile'], str)
+            or canonical_profile_name(calibration['robot_profile']) != canonical_profile_name(name)
+            or resolve_profile_directory(root, calibration['robot_profile']) != directory):
         raise ValueError('calibration belongs to another device/profile')
     corrections = calibration['controller_corrections']
     allowed = {'left_wheel_radius_multiplier', 'right_wheel_radius_multiplier',
@@ -57,9 +65,7 @@ def compose(profile_root, device, calibration, validator_path):
         if type(value) not in (int, float) or not math.isfinite(value) or not 0.5 <= value <= 2.0:
             raise ValueError('correction must be finite and within review bounds [0.5, 2]')
 
-    name = device['robot_profile']
-    directory = Path(profile_root).resolve() / name
-    directory.resolve().relative_to(Path(profile_root).resolve())
+    directory.resolve().relative_to(root)
     profile = yaml.safe_load((directory / 'robot_profile.yaml').read_text())
     controllers = yaml.safe_load((directory / 'robot_controllers.yaml').read_text())
     # Reuse launch's authoritative validator; do not implement a second profile schema.

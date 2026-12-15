@@ -467,7 +467,7 @@ def main():
     parser.add_argument(
         "--mode", choices=("mock", "gz", "mapping", "navigation"), required=True
     )
-    parser.add_argument("--robot-profile", default="class_4wd")
+    parser.add_argument("--robot-profile", default="robot_4wd")
     parser.add_argument("--allow-skip", action="store_true")
     args = parser.parse_args()
 

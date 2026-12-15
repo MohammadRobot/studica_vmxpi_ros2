@@ -9,7 +9,7 @@ from studica_robot_platform.configuration import compose
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def inputs(profile='stack_4wd'):
+def inputs(profile='studica_stack_4wd'):
     device = json.loads((ROOT / 'contracts/robot-configuration-v1/device.example.json').read_text())
     calibration = json.loads((ROOT / 'contracts/robot-configuration-v1/calibration.example.json').read_text())
     device['robot_profile'] = calibration['robot_profile'] = profile
@@ -22,7 +22,7 @@ def export(device, calibration):
 
 
 @pytest.mark.parametrize('profile,count', [
-    ('class_2wd', 2), ('class_4wd', 4), ('stack_4wd', 4), ('class_mecanum', 4), ('class_omni', 4)])
+    ('worldskills_amr_2wd', 2), ('robot_4wd', 4), ('studica_stack_4wd', 4), ('worldskills_amr_mecanum', 4), ('worldskills_amr_omni', 4)])
 def test_profiles(profile, count):
     device, calibration = inputs(profile)
     _, result = export(device, calibration)
@@ -46,7 +46,7 @@ def test_digest_stability_and_sensitivity():
 
 
 @pytest.mark.parametrize('key,value', [
-    ('domain_id', True), ('domain_id', 101), ('robot_profile', '../stack_4wd'),
+    ('domain_id', True), ('domain_id', 101), ('robot_profile', '../studica_stack_4wd'),
     ('use_lidar', 'yes'), ('environment', 'unknown')])
 def test_invalid_device(key, value):
     device, calibration = inputs()
@@ -71,16 +71,16 @@ def test_wrong_device_and_holonomic_corrections_rejected():
     other['device_id'] = 'another-robot'
     with pytest.raises(ValueError):
         export(device, other)
-    device, calibration = inputs('class_mecanum')
+    device, calibration = inputs('worldskills_amr_mecanum')
     calibration['controller_corrections'] = {'left_wheel_radius_multiplier': 1.0}
     with pytest.raises(ValueError):
         export(device, calibration)
 
 
-@pytest.mark.parametrize('name', ['class_2wd', 'stack_4wd'])
+@pytest.mark.parametrize('name', ['worldskills_amr_2wd', 'studica_stack_4wd'])
 def test_handoff_fixtures_match_generator(name):
     device, calibration = inputs(name)
-    if name == 'class_2wd':
+    if name == 'worldskills_amr_2wd':
         device['environment'] = 'simulation'
     expected = json.loads((ROOT / 'contracts/robot-configuration-v1' / (name + '.fixture.json')).read_text())
     assert export(device, calibration)[1] == expected

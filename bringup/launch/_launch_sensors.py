@@ -88,7 +88,7 @@ def _maybe_include_camera(context, *args, **kwargs):
     if not camera_child_frame:
         camera_child_frame = f"{camera_name}_link"
 
-    robot_profile = LaunchConfiguration("robot_profile").perform(context).strip() or "class_4wd"
+    robot_profile = LaunchConfiguration("robot_profile").perform(context).strip() or "robot_4wd"
     camera_tf = None
     camera_tf_error = None
     try:

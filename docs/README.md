@@ -69,7 +69,7 @@ one-worker ARM64 compilation without Docker.
 - `examples/python/starters/`: files containing guided TODOs
 - `examples/python/solutions/`: separate reference implementations
 - `bringup/launch/`: four beginner launches and the advanced bringup interface
-- `bringup/config/profiles/`: `class_4wd` simulation, `stack_4wd` hardware, and variants
+- `bringup/config/profiles/`: `robot_4wd` simulation, `studica_stack_4wd` hardware, and variants
 
 ## Command conventions
 

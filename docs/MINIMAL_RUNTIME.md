@@ -35,7 +35,7 @@ python3 -m studica_robot_platform.minimal_runtime --check \
 ```
 
 The hardware launcher requires ARM64, explicit Humble and matching domain settings.
-It selects `stack_4wd`, 25 Hz, LiDAR on, camera off, no local joystick. The Pi does
+It selects `studica_stack_4wd`, 25 Hz, LiDAR on, camera off, no local joystick. The Pi does
 not launch Gazebo, RViz, SLAM or Nav2. Calibration must be provisioned before first
 startup; the example identity/domain is not a classroom allocation scheme.
 

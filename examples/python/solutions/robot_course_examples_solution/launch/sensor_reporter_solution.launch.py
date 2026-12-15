@@ -14,7 +14,7 @@ def generate_launch_description() -> LaunchDescription:
         parameters=[
             {
                 "use_sim_time": True,
-                "robot_name": "class_4wd",
+                "robot_name": "robot_4wd",
                 "report_period_sec": 1.0,
             }
         ],

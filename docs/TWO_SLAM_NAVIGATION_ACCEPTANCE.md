@@ -1,7 +1,8 @@
 # Concurrent SLAM and navigation acceptance — 2026-11-13
 
 This test uses two real headless Gazebo Harmonic instances, ROS 2 Humble, the
-`class_4wd` profile and `office_map` world. It runs two SLAM sessions concurrently,
+`class_4wd` profile (now `robot_4wd`) and the `office_map` world. It
+runs two SLAM sessions concurrently,
 saves their maps, stops those sessions, then runs two navigation sessions
 concurrently using those saved maps. SLAM and AMCL are not run simultaneously
 for the same robot.

@@ -1,6 +1,6 @@
 # Copyright (c) 2026 studica_vmxpi_ros2 contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Supervised stack_4wd hardware launch with conservative sensor settings."""
+"""Supervised studica_stack_4wd hardware launch with conservative sensor settings."""
 
 from launch import LaunchDescription
 import sys
@@ -39,7 +39,7 @@ def generate_launch_description():
     arguments = [
         DeclareLaunchArgument(
             "robot_profile",
-            default_value="stack_4wd",
+            default_value="studica_stack_4wd",
             description="Physical robot profile under config/profiles.",
         ),
         DeclareLaunchArgument(

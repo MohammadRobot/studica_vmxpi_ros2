@@ -13,7 +13,7 @@ from studica_robot_platform.minimal_runtime import launch_command, load_config
 @pytest.fixture
 def config():
     return {'schema_version': 1, 'device_id': 'classroom-01', 'domain_id': 78,
-            'robot_profile': 'stack_4wd', 'use_lidar': True, 'use_camera': False}
+            'robot_profile': 'studica_stack_4wd', 'use_lidar': True, 'use_camera': False}
 
 
 def test_runtime_contract(tmp_path, config):
@@ -34,7 +34,7 @@ def test_runtime_does_not_write_bytecode_to_release():
 
 @pytest.mark.parametrize('field,value', [
     ('domain_id', True), ('domain_id', 101), ('domain_id', 232), ('use_camera', 'false'),
-    ('device_id', '../robot'), ('robot_profile', 'class_4wd'), ('extra', 'argument')])
+    ('device_id', '../robot'), ('robot_profile', 'robot_4wd'), ('extra', 'argument')])
 def test_bad_config(tmp_path, config, field, value):
     config[field] = value
     path = tmp_path / 'minimal.json'

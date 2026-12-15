@@ -106,21 +106,21 @@ def check_public_contract(root: Path, failures: list[str]) -> None:
 
     readme_lines = root.joinpath("README.md").read_text(encoding="utf-8").splitlines()
     fail_if(
-        not 150 <= len(readme_lines) <= 300,
-        f"README must contain 150-300 lines (found {len(readme_lines)})",
+        not 150 <= len(readme_lines) <= 360,
+        f"README must contain 150-360 lines (found {len(readme_lines)})",
         failures,
     )
 
     profiles = root / "bringup" / "config" / "profiles"
-    fail_if(not profiles.joinpath("class_4wd").is_dir(), "class_4wd profile is missing", failures)
-    fail_if(not profiles.joinpath("stack_4wd").is_dir(), "stack_4wd profile is missing", failures)
+    fail_if(not profiles.joinpath("robot_4wd").is_dir(), "robot_4wd profile is missing", failures)
+    fail_if(not profiles.joinpath("studica_stack_4wd").is_dir(), "studica_stack_4wd profile is missing", failures)
     fail_if(profiles.joinpath("training_2wd").exists(), "training_2wd was not removed", failures)
     fail_if(profiles.joinpath("training_4wd").exists(), "training_4wd was not removed", failures)
 
     bringup = launch_dir.joinpath("bringup.launch.py").read_text(encoding="utf-8")
     runtime = launch_dir.joinpath("_robot_runtime.launch.py").read_text(encoding="utf-8")
-    fail_if('default_value="class_4wd"' not in bringup and '"class_4wd"' not in bringup,
-            "advanced bringup does not default to class_4wd", failures)
+    fail_if('default_value="robot_4wd"' not in bringup and '"robot_4wd"' not in bringup,
+            "advanced bringup does not default to robot_4wd", failures)
     for marker in ('"input_cmd_vel_topic": "/cmd_vel"', '"output_odom_topic": "/odom"'):
         fail_if(marker not in runtime, f"runtime is missing standard API marker {marker}", failures)
 

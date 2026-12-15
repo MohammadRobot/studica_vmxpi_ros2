@@ -11,6 +11,9 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch.actions import DeclareLaunchArgument
 
+from profile_validation import launch_profile_directory
+from studica_robot_platform.profile_names import canonical_profile_name
+
 
 _TRUE_VALUES_EXPR = "['true','1','yes','on']"
 _FALSE_VALUES_EXPR = "['false','0','no','off']"
@@ -94,10 +97,8 @@ def _sanitize_ld_library_path_for_rviz() -> str:
 def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None, *, use_gz_sim=False):
     """Materialize controller parameters with runtime control/TF overrides."""
     pkg_share = get_package_share_directory("studica_vmxpi_ros2")
-    profile_dir = os.path.join(
-        os.environ.get("STUDICA_PROFILE_ROOT", os.path.join(pkg_share, "config", "profiles")),
-        profile_name,
-    )
+    profile_dir = launch_profile_directory(pkg_share, profile_name)
+    profile_name = profile_dir.name
     profile_file = os.path.join(profile_dir, "robot_profile.yaml")
     source_controllers_file = os.path.join(profile_dir, "robot_controllers.yaml")
 
@@ -161,7 +162,8 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
         manager_params["update_rate"] = rate
         rate_suffix = f"_{rate}hz"
 
-        if profile_name == "stack_4wd" and controller_type == "diff_drive_controller/DiffDriveController":
+        if (canonical_profile_name(profile_name) == "studica_stack_4wd"
+                and controller_type == "diff_drive_controller/DiffDriveController"):
             # The 500 ms observation deadline includes controller scheduling,
             # deceleration and feedback. Reserve three 25 Hz ticks plus 20 ms.
             timeout = controller_params.get("cmd_vel_timeout")

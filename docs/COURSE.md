@@ -1,6 +1,6 @@
 # ROS 2 Classroom Course
 
-This course teaches ROS 2 and mobile robotics with one `class_4wd` robot. Labs
+This course teaches ROS 2 and mobile robotics with one `robot_4wd` robot. Labs
 1–8 use simulation. Lab 9 is optional and may run only on instructor-approved
 hardware with a safety operator beside the emergency stop.
 

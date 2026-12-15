@@ -44,7 +44,7 @@ With motor power disabled:
 6. keep camera and LiDAR cables away from wheels.
 
 Then complete and record the circuit inspection in
-[Physical hardware safety gate](HARDWARE_SAFETY_GATE.md). The `stack_4wd`
+[Physical hardware safety gate](HARDWARE_SAFETY_GATE.md). The `studica_stack_4wd`
 profile records the complete DIO 8--13 control panel. Do not deploy boot services
 until the recorded input, LED, lifted-wheel, floor, and cold-boot gates pass.
 
@@ -75,7 +75,7 @@ footprint, and sensor poses before testing motion. Use `base_link` on the
 ground at the centre of the four wheel contact points. Sensor poses in the
 profile are relative to the body-centred `chassis_link`.
 
-For the confirmed `stack_4wd` platform, the profile records a 0.340 x 0.290 x
+For the confirmed `studica_stack_4wd` platform, the profile records a 0.340 x 0.290 x
 0.100 m body, 0.035 m clearance, 0.190 m wheelbase, 0.340 m physical track,
 and 0.350 x 0.385 m outer envelope. The simulated collision body, wheels,
 LiDAR, camera, IMU, and Nav2 footprint all consume those measurements. The
@@ -84,7 +84,7 @@ separation.
 
 1. Measure loaded tread diameter in several wheel orientations.
 2. Average the measurements, convert to metres, and divide by two.
-3. Update `bringup/config/profiles/stack_4wd/robot_profile.yaml`:
+3. Update `bringup/config/profiles/studica_stack_4wd/robot_profile.yaml`:
 
 ```yaml
 drive:
@@ -239,7 +239,7 @@ X/Y axes; TF performs that rotation for consumers that need `base_link` data.
 
 The Titan `MCU_TEMP` payload contains whole and hundredths bytes but no unit
 flag. Observations from firmware 2.0.5 on this controller have produced
-incompatible unit behavior, so the `stack_4wd` profile treats the decoded value
+incompatible unit behavior, so the `studica_stack_4wd` profile treats the decoded value
 as untrusted telemetry. It remains visible with its sample age, but it is
 excluded from startup authorization, `drive_healthy`, and fault latching. Do
 not label or use it as a Celsius safety measurement until a firmware-specific

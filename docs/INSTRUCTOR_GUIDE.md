@@ -11,7 +11,7 @@ authorize physical motor operation with the current DIO8-only E-stop.
 
 ## Course invariants
 
-- Core robot: `class_4wd`.
+- Core robot: `robot_4wd`.
 - Application language: Python 3.
 - Application motion API: `/cmd_vel` with `geometry_msgs/msg/Twist`.
 - Standard feedback: `/odom`, `/imu`, `/scan`, `/joint_states`, and TF.
@@ -183,7 +183,7 @@ state, or profile defaults does.
 
 ## Advanced variants
 
-`class_2wd`, `class_mecanum`, and `class_omni` are retained for an advanced
+`worldskills_amr_2wd`, `worldskills_amr_mecanum`, and `worldskills_amr_omni` are retained for an advanced
 variants lesson. They are not implicit defaults and should not be introduced
 before developers understand `/cmd_vel`, TF, and `ros2_control`. Use
 [Advanced profiles](PROFILE_AUTHORING.md) and create a separate acceptance sheet

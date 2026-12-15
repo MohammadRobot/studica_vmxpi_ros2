@@ -18,7 +18,7 @@ class SensorReporter(Node):
         self._latest_xy: Optional[Tuple[float, float]] = None
 
         # TODO 1: Declare a string parameter named "robot_name" with the
-        # default value "class_4wd".
+        # default value "robot_4wd".
 
         # TODO 2: Create a String publisher on /apps/odom_summary.
         self._summary_publisher = None

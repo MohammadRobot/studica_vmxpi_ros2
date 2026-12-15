@@ -222,7 +222,7 @@ Costmap** cells are the collision costs Nav2 actually uses. They should overlap
 near an observed object, with extra colored inflation around its footprint.
 
 The hardware launch overlay reads `xacro.overall_length` and
-`xacro.overall_width` from the `stack_4wd` profile and writes the same
+`xacro.overall_width` from the `studica_stack_4wd` profile and writes the same
 rectangular footprint to the local and global costmaps. The current measured
 footprint is 0.350 x 0.385 m. Keep
 clearance policy in Nav2's inflation layer; do not enlarge the physical profile
@@ -304,7 +304,7 @@ test -s "$STUDICA_WS/project_maps/office_nav.png"
 ros2 launch studica_vmxpi_ros2 navigation.launch.py \
   mode:=hardware \
   map:="$STUDICA_WS/project_maps/office_nav.yaml" \
-  robot_profile:=stack_4wd \
+  robot_profile:=studica_stack_4wd \
   use_point_cloud:=false \
   hardware_max_linear_speed:=0.20 \
   hardware_max_angular_speed:=0.35

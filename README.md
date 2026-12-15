@@ -1,7 +1,7 @@
 # Studica ROS 2 Classroom Robot
 
 Start here: [Beginner ROS 2 manual](docs/BEGINNER_MANUAL.md) — standard commands for simulation, joystick, SLAM and navigation.
-Learn ROS 2 in simulation first. Lab 1 introduces terminal skills; `class_4wd` simulation and `stack_4wd` hardware share the ROS interfaces.
+Learn ROS 2 in simulation first. Lab 1 introduces terminal skills; `robot_4wd` simulation and `studica_stack_4wd` hardware share the ROS interfaces.
 
 ## Local engineering candidate — [production checklist](docs/PRODUCTION_CHECKLIST.md)
 
@@ -64,12 +64,12 @@ You will learn how to:
 - Ubuntu 22.04 LTS
 - ROS 2 Humble
 - Gazebo Harmonic
-- `class_4wd` simulation profile and `stack_4wd` physical profile
+- `robot_4wd` simulation profile and `studica_stack_4wd` physical profile
 - Python 3 for application development
 
 The Humble `gz_ros2_control` overlay is pinned for Harmonic; do not replace it.
 Both profiles share one parameterized description and mesh set. Physical
-`stack_4wd` geometry and calibration remain separate from simulated `class_4wd`.
+`studica_stack_4wd` geometry and calibration remain separate from simulated `robot_4wd`.
 
 ## Safety boundary
 
@@ -148,6 +148,69 @@ keyboard teleop instead, relaunch with `use_joystick:=false` and follow the
 When finished, release L1, call `/robot/disarm`, and press `Ctrl+C` in the launch
 terminal. Confirm that Gazebo closes before starting another launch.
 
+## Create a robot profile
+
+Complete [Fresh installation](#fresh-installation) first. This example creates
+`my_robot_4wd` from `robot_4wd` and tests it in Gazebo.
+
+### 1. Copy an existing profile
+
+```bash
+export STUDICA_WS="$HOME/studica_ws"
+cd "$STUDICA_WS/src/studica_vmxpi_ros2"
+./scripts/create_profile.sh my_robot_4wd --from-profile robot_4wd
+```
+
+Replace `my_robot_4wd` with your chosen name and use it in the remaining steps.
+The script creates and validates the files in `bringup/config/profiles/my_robot_4wd/`.
+
+### 2. Enter the robot dimensions
+
+Edit `bringup/config/profiles/my_robot_4wd/robot_profile.yaml`. Use metres for
+the chassis dimensions (`xacro.base_length`, `base_width`, and `base_height`),
+the front-to-rear wheel-centre distance (`xacro.wheelbase`), and the left-to-right
+wheel-centre distance (`xacro.wheel_track`). Set `drive.wheel_radius_m` to half
+the loaded wheel diameter. A 120 mm diameter is a `0.060` m radius.
+
+Set `hardware.wheel_radius_calibrated: false` until the new robot's calibration
+is reviewed. The companion `robot_controllers.yaml` holds the wheel joint names
+and drive limits. For the first simulation with the same wheel layout, start
+with the copied controller settings. See the [profile guide](docs/PROFILE_AUTHORING.md).
+
+### 3. Validate and build
+
+```bash
+python3 scripts/validate_profiles.py
+cd "$STUDICA_WS"
+source "$HOME/.ros/studica_sim.env"
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install --packages-select studica_vmxpi_ros2
+source install/setup.bash
+```
+
+Confirm that the validator prints `[OK]   my_robot_4wd` and the build succeeds.
+
+### 4. Launch and test in Gazebo
+
+Stop any previous Studica simulation before launching the new profile.
+
+```bash
+ros2 launch studica_vmxpi_ros2 bringup.launch.py \
+  mode:=gz_sim robot_profile:=my_robot_4wd world:=maze \
+  gui:=true use_joystick:=true sim_enable_camera:=false
+```
+
+In a second terminal set up as in [Five-minute simulation](#five-minute-simulation),
+check that the drive controller is `active` before arming the simulator.
+
+```bash
+ros2 control list_controllers
+ros2 service call /robot/arm std_srvs/srv/Trigger '{}'
+```
+
+Hold L1 and test forward, reverse, and turning. Watch how the wheels sit on the
+ground and check that the robot moves in the direction you command.
+
 ## One public motion interface
 
 Application nodes publish motion only through this message:
@@ -214,10 +277,11 @@ required component returns `1`; a usage or setup error returns `2`. Add
 | `sim.launch.py` | Maze simulation and RViz | Joystick, L1 deadman required |
 | `mapping.launch.py` | Office simulation or PC-side real-robot SLAM | Joystick, L1 deadman required |
 | `navigation.launch.py` | Office simulation or PC-side physical Nav2 | Nav2 only; joystick off |
-| `robot.launch.py` | Supervised `stack_4wd` hardware | No; joystick opt-in |
+| `robot.launch.py` | Supervised `studica_stack_4wd` hardware | No; joystick opt-in |
 
-`bringup.launch.py` remains available for instructors and advanced robot
-profiles. Beginners should use the four small launch files above.
+Use `bringup.launch.py` to [test a new simulation profile](#create-a-robot-profile).
+Select `worldskills_amr_4wd` for differential drive or `worldskills_amr_mecanum` for mecanum drive.
+Both share the chassis, sensor mounts, and wheel centres (288 mm wheelbase, 350 mm track).
 
 Hardware requires local enable and healthy E-stop inputs. Managed deployment
 starts ready-disarmed and runs expensive applications on a paired PC. See [Product runtime](docs/PRODUCT_RUNTIME.md) for independent robot

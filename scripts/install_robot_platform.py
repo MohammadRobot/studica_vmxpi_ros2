@@ -11,6 +11,7 @@ import subprocess
 
 from ament_index_python.packages import get_package_share_directory
 
+from studica_robot_platform.profile_names import resolve_profile_directory
 from studica_robot_platform.provisioning import (
     canonical_root,
     configure_domain,
@@ -123,8 +124,9 @@ def main() -> None:
     _copy_tree(assets / "config", root_path(root, "/etc/studica"), preserve_existing=True)
     if options.domain_id is not None:
         configure_domain(root, options.domain_id)
-    _copy_tree(share / "config/profiles/stack_4wd",
-               root_path(root, "/etc/studica/profiles/stack_4wd"), preserve_existing=True)
+    _copy_tree(share / "config/profiles/studica_stack_4wd",
+               resolve_profile_directory(root_path(root, "/etc/studica/profiles"), "studica_stack_4wd"),
+               preserve_existing=True)
     journal_destination = root_path(
         root, "/etc/systemd/journald.conf.d/studica.conf"
     )

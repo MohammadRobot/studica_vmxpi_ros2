@@ -90,7 +90,7 @@ def command_for(session, operation, extra):
     if any(arg.split(":=", 1)[0] in ("mode", "robot_profile", "use_sim_time") for arg in extra):
         raise ValueError("session selection owns mode, robot_profile and use_sim_time")
     result = ["ros2", "launch", "studica_vmxpi_ros2", f"{launch}.launch.py",
-              "robot_profile:=" + session.get("profile", "class_4wd" if simulated else "stack_4wd")]
+              "robot_profile:=" + session.get("profile", "robot_4wd" if simulated else "studica_stack_4wd")]
     if launch != "sim":
         result.append("mode:=" + ("gz_sim" if simulated else "hardware"))
     return result + extra

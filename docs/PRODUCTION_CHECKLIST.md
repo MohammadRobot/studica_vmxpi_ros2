@@ -300,7 +300,7 @@ See [offline preparation](OFFLINE_INSTALLATION.md) for commands and limits.
 - [ ] Sign acceptance for an exact artifact/configuration/device, pilot one robot,
   then approve wider rollout. Qualify additional robot profiles individually.
 
-The minimal hardware candidate supports `stack_4wd`; configuration export or
+The minimal hardware candidate supports `studica_stack_4wd`; configuration export or
 simulation of other profiles is not physical support qualification. No Docker is
 required on the robot. No OS upgrade or automatic fleet rollout is included.
 

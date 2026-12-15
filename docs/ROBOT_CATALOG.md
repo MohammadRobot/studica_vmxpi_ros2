@@ -32,7 +32,7 @@ The initial product scope follows the instructor-selected list. STEM BOT Pro
 identified in the vendor research but are deferred from the active catalog.
 
 The catalog also exposes four generic classroom reference profiles
-(`class_2wd`, `class_4wd`, `class_mecanum`, `class_omni`). These are existing
+(`worldskills_amr_2wd`, `robot_4wd`, `worldskills_amr_mecanum`, `worldskills_amr_omni`). These are existing
 educational starting points, not assertions about the exact vendor geometry.
 Do not map an unreviewed vendor model to a generic profile merely because its
 drive family is similar. The existing production image still includes only

@@ -80,7 +80,7 @@ ground-filtered obstacles; use `/camera/depth/points_filtered` for that purpose.
 
 The default filter keeps heights from 0.04 m to 1.50 m, forward distances from
 0.15 m to 3.00 m, and lateral distances within 2.00 m. It also removes a box
-around the `stack_4wd` body. These ROS parameters are intentionally configurable
+around the `studica_stack_4wd` body. These ROS parameters are intentionally configurable
 on `point_cloud_filter`:
 
 | Parameter | Default | Purpose |

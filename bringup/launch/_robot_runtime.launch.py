@@ -24,7 +24,6 @@ from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import (
     Command,
-    EnvironmentVariable,
     FindExecutable,
     LaunchConfiguration,
     PathJoinSubstitution,
@@ -83,7 +82,7 @@ def _set_runtime_controller_file(context, *args, **kwargs):
                 )
             )
         )
-    _, controllers_file = _profile_assets(
+    profile_file, controllers_file = _profile_assets(
         profile_name,
         control_rate_hz=control_rate_hz,
         enable_odom_tf=False if use_imu_odometry else None,
@@ -91,7 +90,10 @@ def _set_runtime_controller_file(context, *args, **kwargs):
             LaunchConfiguration("use_gz_sim").perform(context)
         ),
     )
-    actions.append(SetLaunchConfiguration("runtime_controllers_file", controllers_file))
+    actions.extend([
+        SetLaunchConfiguration("runtime_profile_file", profile_file),
+        SetLaunchConfiguration("runtime_controllers_file", controllers_file),
+    ])
     if use_imu_odometry:
         ekf_rate_hz = min(float(control_rate_hz), MAX_HARDWARE_EKF_RATE_HZ)
         actions.append(SetLaunchConfiguration("hardware_ekf_rate_hz", str(ekf_rate_hz)))
@@ -183,8 +185,8 @@ def generate_launch_description():
         ),
         _declare_arg(
             "robot_profile",
-            "class_4wd",
-            "Robot profile under config/profiles (class_4wd is the teaching default).",
+            "robot_4wd",
+            "Robot profile under config/profiles (robot_4wd is the teaching default).",
         ),
         _declare_arg(
             "control_source",
@@ -534,11 +536,7 @@ def generate_launch_description():
     _append_env_path("GZ_SIM_RESOURCE_PATH", gz_models_path)
     _append_env_path("GZ_SIM_SYSTEM_PLUGIN_PATH", install_dir + "/lib")
 
-    profile_file = PathJoinSubstitution(
-        [EnvironmentVariable("STUDICA_PROFILE_ROOT", default_value=PathJoinSubstitution(
-            [FindPackageShare("studica_vmxpi_ros2"), "config", "profiles"])),
-         robot_profile, "robot_profile.yaml"]
-    )
+    profile_file = LaunchConfiguration("runtime_profile_file")
     robot_controllers = LaunchConfiguration("runtime_controllers_file")
 
     robot_description_content = Command(

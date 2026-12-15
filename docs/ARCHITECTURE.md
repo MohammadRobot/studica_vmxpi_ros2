@@ -1,8 +1,8 @@
 # System Architecture
 
 The project presents one stable ROS API while launch selects simulation, mock,
-or physical hardware underneath it. `class_4wd` is the simulation default and
-`stack_4wd` is the measured physical default.
+or physical hardware underneath it. `robot_4wd` is the simulation default and
+`studica_stack_4wd` is the measured physical default.
 
 ## Public launch surface
 
@@ -15,7 +15,7 @@ or physical hardware underneath it. `class_4wd` is the simulation default and
 | `bringup.launch.py` | simulation, mock, or hardware | advanced profile and sensor arguments |
 
 The small launches select the correct profile for their runtime: simulation uses
-`class_4wd`, while physical bringup and hardware navigation use `stack_4wd`.
+`robot_4wd`, while physical bringup and hardware navigation use `studica_stack_4wd`.
 `robot.launch.py` exposes `robot_profile` for an intentional hardware override.
 `bringup.launch.py` validates an advanced profile and delegates to the private
 `_robot_runtime.launch.py` module. Private files beginning with `_` are
@@ -139,7 +139,7 @@ They still use the application `/cmd_vel` and `/odom` adapter.
 ## Control and timeout
 
 The drive controller owns four wheel velocity command interfaces for
-`class_4wd` and `stack_4wd`. The supervisor owns its stamped command input and
+`robot_4wd` and `studica_stack_4wd`. The supervisor owns its stamped command input and
 uses a steady-clock 250 ms receive deadline, publisher-loss/conflict detection,
 finite planar validation, and speed/acceleration ceilings. Rejected commands
 produce zero immediately. A separate finite 500 ms timeout remains configured

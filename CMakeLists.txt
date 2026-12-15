@@ -254,7 +254,7 @@ if(STUDICA_PRODUCTION_INSTALL)
     DESTINATION share/studica_vmxpi_ros2/config
   )
   install(
-    DIRECTORY bringup/config/profiles/stack_4wd
+    DIRECTORY bringup/config/profiles/studica_stack_4wd
     DESTINATION share/studica_vmxpi_ros2/config/profiles
   )
   install(
@@ -613,7 +613,7 @@ if(BUILD_TESTING)
   if(STUDICA_PRODUCTION_INSTALL)
     # Production artifacts intentionally contain only their qualified hardware
     # profile. Exercise that installed profile instead of the teaching default.
-    list(APPEND _mock_runtime_arguments --robot-profile stack_4wd)
+    list(APPEND _mock_runtime_arguments --robot-profile studica_stack_4wd)
   endif()
   ament_add_test(
     validate_mock_runtime

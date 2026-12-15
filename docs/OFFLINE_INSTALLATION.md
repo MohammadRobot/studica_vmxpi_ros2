@@ -28,7 +28,7 @@ owned offline tree, not a signed verification of a live host.
 Optional `--model stack_4wd` also binds the reviewed model catalog selection;
 use the same option when verifying that tree.
 
-For preparation, the output path must not exist. Examples select `stack_4wd`, device `classroom-01`
+For preparation, the output path must not exist. Examples select `studica_stack_4wd`, device `classroom-01`
 and domain 78; review device-specific copies before preparing another robot.
 Output includes:
 

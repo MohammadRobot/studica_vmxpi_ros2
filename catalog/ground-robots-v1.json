@@ -7,7 +7,7 @@
       "name": "All-Terrain Stack Robot",
       "kind": "robot",
       "product_code": "70225",
-      "profile_id": "stack_4wd",
+      "profile_id": "studica_stack_4wd",
       "drive_family_hint": "diff_4wd",
       "source_url": "https://www.studica.co/training-kits"
     },
@@ -88,7 +88,7 @@
       "name": "Classroom 2WD reference profile",
       "kind": "reference",
       "product_code": null,
-      "profile_id": "class_2wd",
+      "profile_id": "worldskills_amr_2wd",
       "drive_family_hint": "diff",
       "source_url": null
     },
@@ -97,7 +97,7 @@
       "name": "Classroom 4WD reference profile",
       "kind": "reference",
       "product_code": null,
-      "profile_id": "class_4wd",
+      "profile_id": "robot_4wd",
       "drive_family_hint": "diff_4wd",
       "source_url": null
     },
@@ -106,7 +106,7 @@
       "name": "Classroom mecanum reference profile",
       "kind": "reference",
       "product_code": null,
-      "profile_id": "class_mecanum",
+      "profile_id": "worldskills_amr_mecanum",
       "drive_family_hint": "mecanum",
       "source_url": null
     },
@@ -115,7 +115,7 @@
       "name": "Classroom omni reference profile",
       "kind": "reference",
       "product_code": null,
-      "profile_id": "class_omni",
+      "profile_id": "worldskills_amr_omni",
       "drive_family_hint": "omni",
       "source_url": null
     }

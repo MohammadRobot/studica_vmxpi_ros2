@@ -60,7 +60,7 @@ def generate_launch_description():
         "bringup.launch.py",
         {
             "mode": "gz_sim",
-            "robot_profile": "class_4wd",
+            "robot_profile": "robot_4wd",
             "world": world,
             "gui": gui,
             "gz_headless": gz_headless,

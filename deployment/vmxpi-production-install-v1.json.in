@@ -7,6 +7,6 @@
     "architecture": "arm64",
     "ros_distro": "humble"
   },
-  "hardware_profile": "stack_4wd",
+  "hardware_profile": "studica_stack_4wd",
   "production_install": true
 }

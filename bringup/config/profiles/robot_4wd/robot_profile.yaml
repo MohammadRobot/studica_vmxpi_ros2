@@ -1,20 +1,17 @@
 xacro:
-  # Confirmed stack_4wd physical geometry. Sensor poses are relative to
-  # chassis_link: x forward, y left, z up. base_link is on the ground plane.
+  # Measured physical geometry. Sensor poses are relative to chassis_link:
+  # x forward, y left, z up. base_link remains on the ground plane.
   robot_mass: 8.0
   base_mass: 6.79
   base_width: 0.29
   base_length: 0.34
-  base_height: 0.10
-  ground_clearance: 0.035
+  base_height: 0.20
+  ground_clearance: 0.08
   wheelbase: 0.19
   wheel_track: 0.34
   overall_length: 0.35
   overall_width: 0.385
-  # Reuse the class_4wd chassis, wheel, and sensor meshes. Collision, inertia,
-  # TF, and navigation still use the measured stack_4wd geometry above.
-  use_chassis_mesh: true
-  chassis_mesh_scale: 1.0
+  use_chassis_mesh: false
   wheel_mass: 0.3
   wheel_len: 0.045
   caster_wheel_mass: 0.1
@@ -22,15 +19,14 @@ xacro:
   # laser_pos_z is the measured scan-plane height relative to chassis_link.
   laser_pos_x: 0.12
   laser_pos_y: 0.0
-  laser_pos_z: 0.07
+  laser_pos_z: 0.13
   laser_roll: 0.0
   laser_pitch: 0.0
   laser_yaw: 0.0
   laser_frame_z: 0.0
   cam_pos_x: 0.13
   cam_pos_y: 0.0
-  # Chassis-relative camera optical-centre height from the current field profile.
-  cam_pos_z: 0.05
+  cam_pos_z: 0.08
   cam_roll: 0.0
   cam_pitch: 0.0
   cam_yaw: 0.0
@@ -53,8 +49,8 @@ drive:
 hardware:
   can_id: 42
   motor_freq: 15600
-  # Firmware 2.0.5 on this Titan consumes the Maverick's x4 output count.
-  # A timed manual revolution verified 1464; 732 makes reported RPM exactly 2x.
+  # Maverick x4 count at the 61:1 output. The physical studica_stack_4wd fixture
+  # verified that 732 makes Titan 2.0.5 RPM feedback exactly 2x physical speed.
   titan_encoder_cpr: 1464
   ticks_per_rotation: 1464
   lidar_type: x2
@@ -63,14 +59,13 @@ hardware:
   control_mode: velocity_pid
   wheel_radius_calibrated: true
   safety_gate:
-    # E-stop and Stop are fail-closed NC-to-ground circuits. Start and Reset are
-    # momentary NO-to-ground inputs. Status LEDs are active-high 5 V modules.
-    estop_ok_dio_channel: 8
-    start_button_dio_channel: 9
-    reset_button_dio_channel: 10
-    stop_ok_dio_channel: 11
-    start_led_dio_channel: 12
-    stop_led_dio_channel: 13
+    # Fail-closed placeholder pending physical FlexDIO wiring inspection.
+    estop_ok_dio_channel: -1
+    start_button_dio_channel: -1
+    reset_button_dio_channel: -1
+    stop_ok_dio_channel: -1
+    start_led_dio_channel: -1
+    stop_led_dio_channel: -1
     button_debounce_ms: 100
     safe_release_ms: 500
   pid:
@@ -79,9 +74,6 @@ hardware:
     require_supported: true
   feedback_warn_timeout_ms: 100
   feedback_error_timeout_ms: 250
-  # Titan 2.0.5 temperature payload is unreliable on this controller. Keep the
-  # value visible for diagnosis, but do not use it to authorize or stop motion.
-  controller_temperature_safety_enabled: false
   controller_temp_error_c: 80.0
   # Titan controller temperature is broadcast at approximately 1 Hz.
   controller_temp_error_timeout_ms: 3000

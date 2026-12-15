@@ -1,42 +1,43 @@
 xacro:
-  # Measured physical geometry. Sensor poses are relative to chassis_link:
+  # Shared mecanum chassis geometry. Sensor poses are relative to chassis_link:
   # x forward, y left, z up. base_link remains on the ground plane.
-  robot_mass: 8.0
-  base_mass: 6.79
-  base_width: 0.29
-  base_length: 0.34
-  base_height: 0.20
-  ground_clearance: 0.08
-  wheelbase: 0.19
-  wheel_track: 0.34
-  overall_length: 0.35
-  overall_width: 0.385
-  use_chassis_mesh: false
+  robot_mass: 11.2
+  base_mass: 10.0
+  base_width: 0.35
+  base_length: 0.288
+  base_height: 0.1
+  # The shared axle mount is 27 mm below the chassis center.
+  # A 60 mm wheel radius puts the bottom of the chassis 37 mm above the floor.
+  ground_clearance: 0.037
+  wheelbase: 0.288
+  wheel_track: 0.35
+  # Outer footprint includes the 120 mm wheel diameter and 45 mm wheel width.
+  overall_length: 0.408
+  overall_width: 0.395
+  use_chassis_mesh: true
   wheel_mass: 0.3
   wheel_len: 0.045
   caster_wheel_mass: 0.1
   caster_wheel_radius: 0.05
-  # laser_pos_z is the measured scan-plane height relative to chassis_link.
-  laser_pos_x: 0.12
+  laser_pos_x: 0.192
   laser_pos_y: 0.0
-  laser_pos_z: 0.13
+  laser_pos_z: 0.0
   laser_roll: 0.0
   laser_pitch: 0.0
   laser_yaw: 0.0
-  laser_frame_z: 0.0
-  cam_pos_x: 0.13
+  laser_frame_z: 0.03
+  cam_pos_x: 0.192
   cam_pos_y: 0.0
-  cam_pos_z: 0.08
+  cam_pos_z: 0.1
   cam_roll: 0.0
   cam_pitch: 0.0
   cam_yaw: 0.0
-  imu_pos_x: 0.08
+  imu_pos_x: 0.0
   imu_pos_y: 0.0
-  imu_pos_z: 0.03
+  imu_pos_z: 0.0
   imu_roll: 0.0
   imu_pitch: 0.0
-  # Positive 90 degrees: counterclockwise when viewed from above.
-  imu_yaw: 1.5707963267948966
+  imu_yaw: 0.0
 
 drive:
   wheel_layout: diff_4wd
@@ -49,7 +50,7 @@ drive:
 hardware:
   can_id: 42
   motor_freq: 15600
-  # Maverick x4 count at the 61:1 output. The physical stack_4wd fixture
+  # Maverick x4 count at the 61:1 output. The physical studica_stack_4wd fixture
   # verified that 732 makes Titan 2.0.5 RPM feedback exactly 2x physical speed.
   titan_encoder_cpr: 1464
   ticks_per_rotation: 1464

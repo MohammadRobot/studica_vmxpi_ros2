@@ -12,7 +12,7 @@ set -u
 
 case "${1:-}" in
   lidar)
-    # This appliance uses the X2, matching the stack_4wd hardware profile.
+    # This appliance uses the X2, matching the studica_stack_4wd hardware profile.
     exec ros2 launch studica_vmxpi_ros2 _lidar_hw.launch.py lidar_type:=x2
     ;;
   camera)

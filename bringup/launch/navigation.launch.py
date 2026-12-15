@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Nav2 in local simulation or against a separately launched VMXPi."""
 
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 import sys
 from pathlib import Path
 
-from launch.actions import DeclareLaunchArgument, GroupAction
+from launch.actions import DeclareLaunchArgument, GroupAction, OpaqueFunction, SetLaunchConfiguration
 from launch.conditions import IfCondition
 from launch.substitutions import (
     EnvironmentVariable,
@@ -23,6 +24,14 @@ if str(_THIS_DIR) not in sys.path:
 
 from _classroom_launch import deferred_include  # noqa: E402
 from _nav2_perception import Nav2PointCloudParams  # noqa: E402
+from profile_validation import launch_profile_directory  # noqa: E402
+
+
+def _set_robot_profile_file(context):
+    package_share = get_package_share_directory("studica_vmxpi_ros2")
+    name = LaunchConfiguration("robot_profile").perform(context)
+    profile_file = launch_profile_directory(package_share, name) / "robot_profile.yaml"
+    return [SetLaunchConfiguration("robot_profile_file", str(profile_file))]
 
 
 def generate_launch_description():
@@ -69,21 +78,14 @@ def generate_launch_description():
         ]
     )
     default_robot_profile = PythonExpression(
-        ["'stack_4wd' if '", mode, "' == 'hardware' else 'class_4wd'"]
+        ["'studica_stack_4wd' if '", mode, "' == 'hardware' else 'robot_4wd'"]
     )
     simulation_point_cloud = IfCondition(
         PythonExpression(
             ["'", mode, "' == 'gz_sim' and '", use_point_cloud, "' == 'true'"]
         )
     )
-    robot_profile_file = PathJoinSubstitution(
-        [
-            EnvironmentVariable("STUDICA_PROFILE_ROOT", default_value=PathJoinSubstitution(
-                [FindPackageShare("studica_vmxpi_ros2"), "config", "profiles"])),
-            robot_profile,
-            "robot_profile.yaml",
-        ]
-    )
+    robot_profile_file = LaunchConfiguration("robot_profile_file")
 
     arguments = [
         DeclareLaunchArgument("navigation_output_topic", default_value="/cmd_vel"),
@@ -114,8 +116,8 @@ def generate_launch_description():
             "robot_profile",
             default_value=default_robot_profile,
             description=(
-                "Robot geometry profile; defaults to class_4wd in simulation "
-                "and stack_4wd with physical hardware."
+                "Robot geometry profile; defaults to robot_4wd in simulation "
+                "and studica_stack_4wd with physical hardware."
             ),
         ),
         DeclareLaunchArgument(
@@ -299,5 +301,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription(
-        arguments + [simulation, hardware_client, point_cloud, point_cloud_filter, nav2]
+        arguments
+        + [OpaqueFunction(function=_set_robot_profile_file), simulation, hardware_client,
+           point_cloud, point_cloud_filter, nav2]
     )
