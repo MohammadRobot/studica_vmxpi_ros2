@@ -87,6 +87,9 @@ def _set_runtime_controller_file(context, *args, **kwargs):
         profile_name,
         control_rate_hz=control_rate_hz,
         enable_odom_tf=False if use_imu_odometry else None,
+        use_gz_sim=not use_hardware and _is_true(
+            LaunchConfiguration("use_gz_sim").perform(context)
+        ),
     )
     actions.append(SetLaunchConfiguration("runtime_controllers_file", controllers_file))
     if use_imu_odometry:

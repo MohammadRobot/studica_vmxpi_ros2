@@ -127,7 +127,7 @@ def _maybe_add_gz_sim_runtime_nodes(context, *args, **kwargs):
     sim_lidar_visualize = LaunchConfiguration("sim_lidar_visualize").perform(context)
     sim_imu_update_rate = LaunchConfiguration("sim_imu_update_rate").perform(context).strip() or "100.0"
     use_sim_time = _is_true(LaunchConfiguration("use_sim_time").perform(context))
-    profile_file, controllers_file = _profile_assets(robot_profile)
+    profile_file, controllers_file = _profile_assets(robot_profile, use_gz_sim=True)
 
     if not os.path.exists(profile_file):
         actions.append(LogInfo(msg=f"Robot profile file not found: {profile_file}"))

@@ -132,7 +132,7 @@ def _runtime_actions(context, *args, **kwargs):
         _controllers_file,
         drive_controller_name,
         drive_controller_type,
-        _drive_wheel_layout,
+        drive_wheel_layout,
     ) = validate_profile_for_launch(pkg_share, robot_profile)
     drive_cmd_topic, drive_odom_topic = drive_topics(
         drive_controller_name, drive_controller_type
@@ -266,6 +266,16 @@ def _runtime_actions(context, *args, **kwargs):
         ),
         launch_arguments=robot_launch_args.items(),
     )
+    default_joystick_config = not joystick_config_file
+    if default_joystick_config:
+        joystick_config_file = os.path.join(pkg_share, "config", "dualshock4_teleop.yaml")
+    teleop_parameters = [joystick_config_file]
+    if default_joystick_config and mode == "gz_sim" and drive_wheel_layout in ("mecanum", "omni"):
+        teleop_parameters.append({
+            "axis_linear.y": 0,
+            "scale_linear.y": 0.30,
+            "scale_linear_turbo.y": 0.60,
+        })
     joystick = Node(
         package="joy",
         executable="joy_node",
@@ -279,7 +289,7 @@ def _runtime_actions(context, *args, **kwargs):
         executable="teleop_node",
         name="teleop_twist_joy_node",
         output="screen",
-        parameters=[joystick_config_file],
+        parameters=teleop_parameters,
         remappings=[("cmd_vel", "/cmd_vel/joy")],
         condition=IfCondition(use_joystick),
     )
@@ -462,10 +472,8 @@ def generate_launch_description():
             ),
             _declare_arg(
                 "joystick_config_file",
-                PathJoinSubstitution(
-                    [FindPackageShare("studica_vmxpi_ros2"), "config", "dualshock4_teleop.yaml"]
-                ),
-                "Joystick and teleop_twist_joy parameter file.",
+                "",
+                "Joystick parameter file. Leave empty for the profile's default DualShock mapping.",
             ),
             _declare_arg(
                 "joystick_deadman_button",

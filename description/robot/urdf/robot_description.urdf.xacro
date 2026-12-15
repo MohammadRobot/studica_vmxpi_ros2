@@ -1,11 +1,27 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+  <xacro:macro name="four_wheel_collision" params="radius length yaw use_sphere">
+    <collision>
+      <origin xyz="0 0 0" rpy="${pi/2} 0 ${yaw}"/>
+      <geometry>
+        <xacro:if value="${use_sphere}">
+          <sphere radius="${radius}"/>
+        </xacro:if>
+        <xacro:unless value="${use_sphere}">
+          <cylinder length="${length}" radius="${radius}"/>
+        </xacro:unless>
+      </geometry>
+    </collision>
+  </xacro:macro>
+
   <xacro:macro name="robot_description" params="prefix wheel_radius base_mass:=10.0 base_width:=0.4 base_length:=0.4 base_height:=0.1 chassis_center_z:=0.077 wheelbase:=${base_length} wheel_track:=${base_width} use_chassis_mesh:=true chassis_mesh_scale:=1.0 wheel_mass:=0.3 wheel_len:=0.04 caster_wheel_mass:=0.1 caster_wheel_radius:=0.05 laser_pos_x:=0.192 laser_pos_y:=0.0 laser_pos_z:=0.0 laser_roll:=0.0 laser_pitch:=0.0 laser_yaw:=0.0 laser_frame_z:=0.03 cam_pos_x:=${base_length/2.0} cam_pos_y:=0.0 cam_pos_z:=${base_height/2.0} cam_roll:=0.0 cam_pitch:=0.0 cam_yaw:=0.0 imu_pos_x:=0.0 imu_pos_y:=0.0 imu_pos_z:=0.0 imu_roll:=0.0 imu_pitch:=0.0 imu_yaw:=0.0 wheel_layout:=diff use_gz_sim:=false">
 
     <!-- Constants for robot dimensions -->
     <xacro:property name="PI" value="3.1415926535897931"/>
     <xacro:property name="wheel_layout_resolved" value="${wheel_layout if wheel_layout in ['diff', 'diff_4wd', 'mecanum', 'omni'] else 'diff'}"/>
+    <!-- A single ground contact lets Gazebo apply the roller friction direction. -->
+    <xacro:property name="use_roller_contact" value="${wheel_layout_resolved in ['mecanum', 'omni'] and str(use_gz_sim).lower() in ['true', '1']}"/>
     <xacro:property name="use_chassis_mesh_resolved" value="${str(use_chassis_mesh).lower() in ['true', '1', 'yes', 'on']}"/>
     <xacro:property name="wheel_center_z" value="${float(wheel_radius) - float(chassis_center_z)}"/>
     <xacro:property name="front_left_wheel_yaw" value="${-PI/4 if wheel_layout_resolved == 'omni' else 0.0}"/>
@@ -233,12 +249,7 @@
       </joint>
 
       <link name="${prefix}front_left_wheel">
-        <collision>
-          <origin xyz="0 0 0" rpy="${PI/2} 0 ${PI}"/>
-          <geometry>
-            <cylinder length="${wheel_len}" radius="${wheel_radius}"/>
-          </geometry>
-        </collision>
+        <xacro:four_wheel_collision radius="${wheel_radius}" length="${wheel_len}" yaw="${PI}" use_sphere="${use_roller_contact}"/>
         <visual>
           <origin xyz="0 0 0" rpy="${PI/2} 0 ${PI}"/>
           <geometry>
@@ -267,12 +278,7 @@
       </joint>
 
       <link name="${prefix}front_right_wheel">
-        <collision>
-          <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
-          <geometry>
-            <cylinder length="${wheel_len}" radius="${wheel_radius}"/>
-          </geometry>
-        </collision>
+        <xacro:four_wheel_collision radius="${wheel_radius}" length="${wheel_len}" yaw="0" use_sphere="${use_roller_contact}"/>
         <visual>
           <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
           <geometry>
@@ -301,12 +307,7 @@
       </joint>
 
       <link name="${prefix}rear_left_wheel">
-        <collision>
-          <origin xyz="0 0 0" rpy="${PI/2} 0 ${PI}"/>
-          <geometry>
-            <cylinder length="${wheel_len}" radius="${wheel_radius}"/>
-          </geometry>
-        </collision>
+        <xacro:four_wheel_collision radius="${wheel_radius}" length="${wheel_len}" yaw="${PI}" use_sphere="${use_roller_contact}"/>
         <visual>
           <origin xyz="0 0 0" rpy="${PI/2} 0 ${PI}"/>
           <geometry>
@@ -335,12 +336,7 @@
       </joint>
 
       <link name="${prefix}rear_right_wheel">
-        <collision>
-          <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
-          <geometry>
-            <cylinder length="${wheel_len}" radius="${wheel_radius}"/>
-          </geometry>
-        </collision>
+        <xacro:four_wheel_collision radius="${wheel_radius}" length="${wheel_len}" yaw="0" use_sphere="${use_roller_contact}"/>
         <visual>
           <origin xyz="0 0 0" rpy="${PI/2} 0 0"/>
           <geometry>

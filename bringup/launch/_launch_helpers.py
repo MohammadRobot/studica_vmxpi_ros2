@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Shared utilities and profile helpers for studica_vmxpi_ros2 launch files."""
 
+import math
 import os
 import re
 import tempfile
@@ -90,7 +91,7 @@ def _sanitize_ld_library_path_for_rviz() -> str:
     return ":".join(filtered_entries)
 
 
-def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None):
+def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None, *, use_gz_sim=False):
     """Materialize controller parameters with runtime control/TF overrides."""
     pkg_share = get_package_share_directory("studica_vmxpi_ros2")
     profile_dir = os.path.join(
@@ -124,6 +125,10 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
     if controller_type == "diff_drive_controller/DiffDriveController":
         controller_params["wheel_radius"] = wheel_radius
     elif controller_type == "mecanum_drive_controller/MecanumDriveController":
+        if use_gz_sim and drive_cfg.get("wheel_layout") == "omni":
+            # An X-drive wheel rolls at 45 degrees to the chassis axes, so its
+            # speed is the chassis velocity projected onto that diagonal.
+            wheel_radius *= math.sqrt(2.0)
         controller_params["kinematics.wheels_radius"] = wheel_radius
     else:
         raise ValueError(f"Unsupported drive controller type: {controller_type}")

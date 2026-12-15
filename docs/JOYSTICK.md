@@ -84,6 +84,11 @@ ros2 topic echo /robot/state --once
 ros2 service call /robot/arm std_srvs/srv/Trigger '{}'
 ```
 
+When you launch `class_mecanum` or `class_omni` in Gazebo with
+`bringup.launch.py use_joystick:=true`, hold L1 and move the left stick
+horizontally to drive sideways. Use the left stick vertically to drive forward
+or backward and the right stick horizontally to turn.
+
 ## 4. Manual diagnostic mode
 
 When diagnosing one boundary at a time, first launch with

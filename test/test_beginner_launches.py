@@ -291,6 +291,21 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         self.assertGreater(float(timeout), 0.0)
         self.assertLessEqual(float(timeout), 0.5)
 
+    def test_only_simulated_omni_projects_wheel_radius_for_x_drive(self):
+        root = ROOT / "bringup"
+        with patch("_launch_helpers.get_package_share_directory", return_value=str(root)):
+            for profile, use_gz_sim, expected_radius in (
+                ("class_omni", True, 0.07071067811865475),
+                ("class_omni", False, 0.05),
+                ("class_mecanum", True, 0.05),
+            ):
+                with self.subTest(profile=profile, use_gz_sim=use_gz_sim):
+                    _, path = _profile_assets(profile, use_gz_sim=use_gz_sim)
+                    controllers = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+                    name = f"{profile.removeprefix('class_')}_base_controller"
+                    radius = controllers[name]["ros__parameters"]["kinematics.wheels_radius"]
+                    self.assertAlmostEqual(radius, expected_radius)
+
     def test_hardware_mapping_profile_prioritizes_scan_overlap(self):
         params_file = (
             ROOT

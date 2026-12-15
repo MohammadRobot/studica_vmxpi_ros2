@@ -82,8 +82,9 @@ commands on a desk or with people near the wheels.
 
 ## Fresh installation
 
-Use the dedicated `~/studica_ws` workspace shown below. Keeping this project out
-of a general ROS workspace prevents stale overlays from shadowing pinned packages.
+On a new **Ubuntu 22.04 LTS** PC (`amd64` or `arm64`), open a fresh Bash terminal
+outside Conda. You need internet access, `sudo` access, and at least 12 GiB free.
+If `git --version` fails, [install Git first](docs/INSTALL.md#1-put-the-repository-in-a-workspace).
 
 ```bash
 export STUDICA_WS="$HOME/studica_ws"
@@ -91,27 +92,24 @@ mkdir -p "$STUDICA_WS/src"
 git clone https://github.com/MohammadRobot/studica_vmxpi_ros2.git \
   "$STUDICA_WS/src/studica_vmxpi_ros2"
 cd "$STUDICA_WS/src/studica_vmxpi_ros2"
+# Optional host preflight: ./scripts/setup_ubuntu.sh --mode simulation --check-only
 ./scripts/setup_ubuntu.sh --mode simulation
 ```
 
-The idempotent installer imports pinned dependencies, builds, and runs non-motion
-validation. It does not edit `.bashrc`.
-
-Preview the checks without changing the computer:
+The installer sets up ROS 2 Humble, Gazebo Harmonic, and the pinned workspace.
+Wait for `Setup complete`, then generate the local simulation environment once.
 
 ```bash
-./scripts/setup_ubuntu.sh --mode simulation --check-only
+./scripts/configure_cyclonedds.py sim --domain-id 1
 ```
 
-See [Installation](docs/INSTALL.md) for modes, non-interactive use, and common
-installation problems.
+Continue to [Five-minute simulation](#five-minute-simulation) or see the
+[installation guide](docs/INSTALL.md) for verification and troubleshooting.
 
 ## Five-minute simulation
 
-Every terminal must source ROS 2 and this workspace. Replace the workspace value
-only if you chose a different directory.
-
-First create the simulation environment file using [manual section 2](docs/ROBOT_MANUAL.md#7-simulation--pc-only).
+Complete [Fresh installation](#fresh-installation) once. In each simulation
+terminal, source the simulation environment, ROS 2 Humble, and this workspace.
 
 Terminal 1 — launch the maze, robot, controllers, sensors, and RViz:
 
@@ -135,10 +133,12 @@ source /opt/ros/humble/setup.bash
 source "$STUDICA_WS/install/setup.bash"
 ros2 node list
 ros2 topic list
-ros2 topic hz /scan
 ros2 topic echo /robot/state --once
 ros2 service call /robot/arm std_srvs/srv/Trigger '{}'
 ```
+
+To check the LiDAR update rate, run `ros2 topic hz /scan`. Press `Ctrl+C` to
+return to the prompt.
 
 Drive with the connected DualShock: hold L1, use the left stick vertically, and
 use the right stick horizontally. R1 enables turbo while L1 remains held. To use

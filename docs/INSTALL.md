@@ -31,6 +31,13 @@ Use the dedicated `~/studica_ws` workspace. Separating this pinned simulation
 stack from a general-purpose ROS workspace avoids dependency and overlay
 collisions. `STUDICA_WS` keeps the remaining commands independent of usernames.
 
+If `git --version` reports that Git is missing, install it first.
+
+```bash
+sudo apt update
+sudo apt install -y git
+```
+
 ```bash
 export STUDICA_WS="$HOME/studica_ws"
 mkdir -p "$STUDICA_WS/src"
@@ -67,6 +74,9 @@ library. A failure here means the vendor image or SDK must be repaired before
 building the robot workspace.
 
 ## 3. Install simulation
+
+Run the installer as your normal user. Enter your password if it prompts for
+`sudo`, then wait for `Setup complete` before configuring simulation networking.
 
 ```bash
 ./scripts/setup_ubuntu.sh --mode simulation
