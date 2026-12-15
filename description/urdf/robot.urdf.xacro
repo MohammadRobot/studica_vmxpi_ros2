@@ -65,6 +65,7 @@
     wheelbase="${wheelbase}"
     wheel_track="${wheel_track}"
     use_chassis_mesh="${use_chassis_mesh}"
+    chassis_mesh="${geometry_cfg.get('chassis_mesh', '')}"
     chassis_mesh_scale="${chassis_mesh_scale}"
     wheel_mass="${geometry_cfg['wheel_mass']}"
     wheel_len="${geometry_cfg['wheel_len']}"

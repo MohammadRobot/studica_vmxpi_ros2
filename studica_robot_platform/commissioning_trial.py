@@ -44,15 +44,20 @@ def read_json(path):
     return value
 
 
-def input_digests(root):
+def input_paths(profile_name):
+    """Return the paths bound by a first-install fixture's signed manifest."""
     config = Path('etc/studica')
-    profile = resolve_profile_directory(root / config / 'profiles', 'studica_stack_4wd')
+    profile = config / 'profiles' / profile_name
     paths = [config / name for name in CONFIG_FILES]
-    paths.extend(profile.relative_to(root) / name
-                 for name in ('robot_profile.yaml', 'robot_controllers.yaml'))
+    paths.extend(profile / name for name in ('robot_profile.yaml', 'robot_controllers.yaml'))
     paths.append(MAINTENANCE / 'SHA256SUMS')
+    return paths
+
+
+def input_digests(root):
+    profile = resolve_profile_directory(root / 'etc/studica/profiles', 'studica_stack_4wd')
     result = {}
-    for path in paths:
+    for path in input_paths(profile.name):
         full = root / path
         if full.resolve() != full or not full.is_file():
             raise UpdateError(f'fixture input is missing or linked: {path}')

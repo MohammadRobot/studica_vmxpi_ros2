@@ -22,7 +22,12 @@ def export(device, calibration):
 
 
 @pytest.mark.parametrize('profile,count', [
-    ('worldskills_amr_2wd', 2), ('robot_4wd', 4), ('studica_stack_4wd', 4), ('worldskills_amr_mecanum', 4), ('worldskills_amr_omni', 4)])
+    ('worldskills_amr_2wd', 2),
+    ('robot_4wd', 4),
+    ('studica_stack_4wd', 4),
+    ('worldskills_amr_mecanum', 4),
+    ('worldskills_amr_omni', 4),
+])
 def test_profiles(profile, count):
     device, calibration = inputs(profile)
     _, result = export(device, calibration)

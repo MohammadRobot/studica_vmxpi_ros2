@@ -13,7 +13,7 @@ import subprocess
 
 import pexpect
 
-from studica_robot_platform.commissioning_trial import CONFIG_FILES, MAINTENANCE, VERSION
+from studica_robot_platform.commissioning_trial import VERSION, input_paths
 from first_install_bundle import create_bundle
 from studica_robot_platform.updates import sha256_file
 from verify_rt_review_boot import review_release
@@ -152,13 +152,18 @@ def seed_image(args, directory):
     partitions = json.loads(run('sfdisk', '--json', args.image, capture_output=True).stdout)
     table = partitions['partitiontable']
     offset = table['partitions'][1]['start'] * table['sectorsize']
-    paths = [Path('etc/studica') / name for name in CONFIG_FILES]
-    paths.append(MAINTENANCE / 'SHA256SUMS')
-    for path in paths:
+    partition = f'{args.image}?offset={offset}'
+    profile = 'studica_stack_4wd'
+    probe = run(
+        'debugfs', '-R', f'stat /etc/studica/profiles/{profile}', partition, capture_output=True
+    )
+    if b'Type: directory' not in probe.stdout:
+        profile = 'stack_4wd'
+    for path in input_paths(profile):
         target = probe_root / path
         target.parent.mkdir(parents=True, exist_ok=True)
         # debugfs opens its device read-only by default.
-        run('debugfs', '-R', f'dump /{path} {target}', f'{args.image}?offset={offset}',
+        run('debugfs', '-R', f'dump /{path} {target}', partition,
             capture_output=True)
         if not target.is_file():
             raise RuntimeError(f'could not read factory input {path}')
@@ -168,9 +173,8 @@ def seed_image(args, directory):
     platform.mkdir(parents=True)
     (platform / '__init__.py').touch()
     source = Path(__file__).resolve().parents[2]
-    shutil.copyfile(source / 'studica_robot_platform/updates.py', platform / 'updates.py')
-    shutil.copyfile(source / 'studica_robot_platform/commissioning_trial.py',
-                    platform / 'commissioning_trial.py')
+    for name in ('updates.py', 'commissioning_trial.py', 'profile_names.py'):
+        shutil.copyfile(source / 'studica_robot_platform' / name, platform / name)
     shutil.copyfile(Path(__file__).with_name('first_install.py'), code / 'first_install.py')
     (seed / 'studica-first-install-fixture.service').write_text(UNIT)
     (seed / 'studica-rt-boot-observer.service').write_text(OBSERVER_UNIT)

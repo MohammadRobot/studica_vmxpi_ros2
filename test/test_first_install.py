@@ -12,8 +12,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent / 'fixtures'))
 from first_install import run_probe  # noqa: E402
 from studica_robot_platform.commissioning_trial import (  # noqa: E402
-    CONFIG_FILES, CommissioningTrial as FirstInstallFixture, FIXTURE, MAINTENANCE, MARKER,
-    PUBLIC_RECEIPT, TRUST, VERSION,
+    CommissioningTrial as FirstInstallFixture, FIXTURE, MAINTENANCE, MARKER,
+    PUBLIC_RECEIPT, TRUST, VERSION, input_paths,
 )
 from first_install_bundle import create_bundle  # noqa: E402
 from studica_robot_platform.updates import UpdateError  # noqa: E402
@@ -24,10 +24,9 @@ SECOND = '14320f44-172f-45be-85b2-104126bf3d07'
 
 
 @pytest.fixture
-def installation(tmp_path):
-    for path in (
-            MARKER, MAINTENANCE / 'SHA256SUMS',
-            *(Path('etc/studica') / name for name in CONFIG_FILES)):
+def installation(tmp_path, request):
+    profile_name = getattr(request, 'param', 'studica_stack_4wd')
+    for path in (MARKER, *input_paths(profile_name)):
         target = tmp_path / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(f'fixed input for {path}\n')
@@ -36,6 +35,7 @@ def installation(tmp_path):
     return FirstInstallFixture(tmp_path)
 
 
+@pytest.mark.parametrize('installation', ['studica_stack_4wd', 'stack_4wd'], indirect=True)
 def test_verified_first_install_and_fresh_boot(installation, monkeypatch):
     monkeypatch.delenv('STUDICA_FIRST_INSTALL_FAULT', raising=False)
     assert installation.prepare()['phase'] == 'PREPARED'

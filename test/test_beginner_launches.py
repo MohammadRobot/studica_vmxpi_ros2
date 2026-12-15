@@ -7,9 +7,12 @@ import importlib.util
 from pathlib import Path
 import py_compile
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 
+import xacro
 import yaml
 from launch import LaunchContext
 from launch.actions import SetLaunchConfiguration
@@ -20,10 +23,91 @@ LAUNCH_DIR = ROOT / "bringup" / "launch"
 if str(LAUNCH_DIR) not in sys.path:
     sys.path.insert(0, str(LAUNCH_DIR))
 
-from _launch_helpers import _profile_assets  # noqa: E402
+from _launch_helpers import _profile_assets, _profile_camera_tf_base_link  # noqa: E402
+from profile_validation import validate_profile_files  # noqa: E402
 
 
 class BeginnerLaunchContractTest(unittest.TestCase):
+
+    def test_profile_mesh_changes_only_the_chassis_visual(self):
+        source = ROOT / "bringup/config/profiles/worldskills_amr_4wd/robot_profile.yaml"
+        profile = yaml.safe_load(source.read_text(encoding="utf-8"))
+        geometry = profile["xacro"]
+        bundled = "package://studica_vmxpi_ros2/description/meshes/frames/robot_frame_4wd.dae"
+        custom = "package://studica_vmxpi_ros2/description/meshes/frames/ws_robot_base_x_drive.dae"
+        with TemporaryDirectory() as directory, patch(
+            "ament_index_python.packages.get_package_share_directory", return_value=str(ROOT)
+        ):
+            profile_path = Path(directory) / "robot_profile.yaml"
+            for override, enabled, expected in (
+                (None, True, bundled),
+                (custom, True, custom),
+                (custom, False, None),
+            ):
+                with self.subTest(override=override, enabled=enabled):
+                    if override is not None:
+                        geometry["chassis_mesh"] = override
+                    geometry["use_chassis_mesh"] = enabled
+                    geometry["chassis_mesh_scale"] = 0.5
+                    profile_path.write_text(yaml.safe_dump(profile), encoding="utf-8")
+                    document = xacro.process_file(
+                        str(ROOT / "description/urdf/robot.urdf.xacro"),
+                        mappings={"profile_file": str(profile_path)},
+                    )
+                    chassis = ET.fromstring(document.toxml()).find("link[@name='chassis_link']")
+                    collision = chassis.find("collision/geometry/box").get("size")
+                    self.assertEqual(collision, "0.288 0.35 0.1")
+                    visual = chassis.find("visual/geometry/mesh")
+                    if expected is None:
+                        self.assertIsNone(visual)
+                        self.assertEqual(chassis.find("visual/geometry/box").get("size"), collision)
+                    else:
+                        self.assertEqual(visual.get("filename"), expected)
+                        self.assertEqual(visual.get("scale"), "0.5 0.5 0.5")
+
+    def test_launch_mesh_validation_reports_invalid_and_missing_assets(self):
+        source = ROOT / "bringup/config/profiles/worldskills_amr_mecanum"
+        profile = yaml.safe_load((source / "robot_profile.yaml").read_text(encoding="utf-8"))
+        profile["xacro"]["use_chassis_mesh"] = True
+        with TemporaryDirectory() as directory, patch(
+            "ament_index_python.packages.get_package_share_directory", return_value=str(ROOT)
+        ):
+            profile_path = Path(directory) / "robot_profile.yaml"
+            for uri, expected in (
+                ("package://studica_vmxpi_ros2/description/meshes/frames/robot_frame_4wd.dae", None),
+                ("package://studica_vmxpi_ros2/description/meshes/frames/missing.dae", "not found"),
+                ("package://studica_vmxpi_ros2/../robot.dae", "must be a package://"),
+                (None, "must be a package://"),
+            ):
+                with self.subTest(uri=uri):
+                    profile["xacro"]["chassis_mesh"] = uri
+                    profile_path.write_text(yaml.safe_dump(profile), encoding="utf-8")
+                    errors, *_ = validate_profile_files(
+                        "worldskills_amr_mecanum", profile_path, source / "robot_controllers.yaml",
+                        check_mesh_file=True,
+                    )
+                    if expected is None:
+                        self.assertEqual(errors, [])
+                    else:
+                        self.assertTrue(any(expected in error for error in errors), errors)
+
+    def test_remote_camera_defaults_match_the_urdf(self):
+        profile = ROOT / "bringup/config/profile_template"
+        with patch("ament_index_python.packages.get_package_share_directory", return_value=str(ROOT)):
+            document = xacro.process_file(
+                str(ROOT / "description/urdf/robot.urdf.xacro"),
+                mappings={"profile_file": str(profile / "robot_profile.yaml")},
+            )
+        robot = ET.fromstring(document.toxml())
+        base_to_chassis = robot.find("joint[@name='base_link_joint']/origin")
+        chassis_to_camera = robot.find("joint[@name='camera_link_joint']/origin")
+        base_xyz = map(float, base_to_chassis.get("xyz").split())
+        camera_xyz = map(float, chassis_to_camera.get("xyz").split())
+
+        with patch("_launch_helpers.launch_profile_directory", return_value=profile):
+            transform = _profile_camera_tf_base_link("profile_template")
+        for axis, base, camera in zip("xyz", base_xyz, camera_xyz):
+            self.assertAlmostEqual(float(transform[axis]), base + camera)
 
     def test_only_intended_public_launches_are_exposed(self):
         public_launches = {

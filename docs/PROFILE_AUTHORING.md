@@ -88,17 +88,28 @@ points. `chassis_link` is centred inside the measured body: X points forward,
 Y left, and Z up. Wheelbase and wheel track are independent of body length and
 width. This matters when wheels sit inside the body ends or outside its sides.
 
-Set `use_chassis_mesh: false` when the bundled visual mesh is not the measured
-robot. The generated box then uses the same dimensions as collision and
-inertia. Enable a custom mesh only after its native scale matches the physical
-body.
+### Choose a chassis mesh
+
+Put your mesh under `description/meshes/frames/` and set its package URI in the
+profile's existing `xacro:` block. Rebuild the package after adding the mesh so
+Gazebo and RViz can find the installed file.
+
+```yaml
+xacro:
+  use_chassis_mesh: true
+  chassis_mesh: package://studica_vmxpi_ros2/description/meshes/frames/my_chassis.dae
+  chassis_mesh_scale: 1.0
+```
+
+Omit `chassis_mesh` to use the bundled mesh for the wheel layout. Set an existing
+`use_chassis_mesh` field to `false` to render the chassis as a box. The mesh and
+its scale control the visual. Collision, inertia, TF, and the navigation
+footprint use the profile geometry. For a mesh from another package, source
+that package and [export its Gazebo resource path](https://github.com/gazebosim/ros_gz/tree/ros2/ros_gz_sim#using-gazeborostag-to-specify-resource-paths).
 
 The `studica_stack_4wd` profile reuses the existing chassis, wheel, and sensor meshes.
-`chassis_mesh_scale` controls only the chassis visual; its collision, inertia,
-TF, and navigation footprint continue to use measured profile geometry. Its
-initial geometry, hardware mapping, and odometry calibration are the values
-confirmed during physical testing. Keep future `studica_stack_4wd` calibration changes
-in that profile rather than changing `robot_4wd`.
+Its geometry, hardware mapping, and odometry calibration were confirmed during
+physical testing. Keep future Stack calibration changes in that profile.
 
 LiDAR, camera, and IMU XYZ/RPY values are measured relative to `chassis_link`.
 Angles use radians. `laser_pos_z` identifies the scan plane; any retained

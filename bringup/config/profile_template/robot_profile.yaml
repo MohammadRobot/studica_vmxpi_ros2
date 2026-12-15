@@ -8,6 +8,9 @@ xacro:
   # overall_length: 0.35
   # overall_width: 0.385
   # use_chassis_mesh: false
+  # Optional visual mesh override. A profile using a box can enable its mesh.
+  # chassis_mesh: package://studica_vmxpi_ros2/description/meshes/frames/my_chassis.dae
+  # chassis_mesh_scale: 1.0
   base_mass: 10.0
   base_width: 0.40
   base_length: 0.40

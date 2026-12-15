@@ -126,6 +126,9 @@ Next steps:
   1. Edit:
      ${target_dir}/robot_profile.yaml
      ${target_dir}/robot_controllers.yaml
-  2. Test:
+  2. Validate the edited profile from the repository:
+     python3 scripts/validate_profiles.py
+  3. Rebuild from the workspace root and source install/setup.bash.
+  4. Test in a sourced simulation terminal:
      ros2 launch studica_vmxpi_ros2 bringup.launch.py mode:=gz_sim robot_profile:=${profile_name} gui:=true
 EOF

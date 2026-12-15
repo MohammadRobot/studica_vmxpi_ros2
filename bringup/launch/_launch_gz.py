@@ -13,7 +13,7 @@ _THIS_DIR = Path(__file__).resolve().parent
 if str(_THIS_DIR) not in sys.path:
     sys.path.insert(0, str(_THIS_DIR))
 
-from _launch_helpers import _is_true, _profile_assets  # noqa: E402
+from _launch_helpers import _is_true, _profile_assets, _temporary_launch_directory  # noqa: E402
 from ament_index_python.packages import PackageNotFoundError, get_package_share_directory  # noqa: E402
 from launch.actions import (  # noqa: E402
     EmitEvent,
@@ -201,9 +201,11 @@ def _maybe_add_gz_sim_runtime_nodes(context, *args, **kwargs):
         "urdf",
         "robot.urdf.xacro",
     )
+    spawn_dir = _temporary_launch_directory(prefix="studica-gz-spawn-")
+    spawn_urdf = os.path.join(spawn_dir, "robot.urdf")
     spawn_script = (
         "set -e; "
-        "TMP_URDF=/tmp/robot_spawn.urdf; "
+        f"TMP_URDF={shlex.quote(spawn_urdf)}; "
         f"xacro {shlex.quote(xacro_file)} "
         "use_gz_sim:=true "
         f"use_hardware:={shlex.quote(use_hardware)} "

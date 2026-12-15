@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Shared utilities and profile helpers for studica_vmxpi_ros2 launch files."""
 
+import atexit
 import math
 import os
 import re
+import shutil
 import tempfile
 import yaml
 
@@ -181,7 +183,7 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
     # account. A shared predictable /tmp directory lets the first user block
     # the other with ownership and mode 0700. Give every process a private,
     # securely-created directory instead.
-    runtime_dir = tempfile.mkdtemp(prefix=f"studica_vmxpi_ros2_{os.getpid()}_")
+    runtime_dir = _temporary_launch_directory(prefix=f"studica_vmxpi_ros2_{os.getpid()}_")
     controllers_file = os.path.join(
         runtime_dir,
         f"controllers_{safe_profile_name}{rate_suffix}{tf_suffix}.yaml",
@@ -189,6 +191,13 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
     with open(controllers_file, "w", encoding="utf-8") as stream:
         yaml.safe_dump(controllers_data, stream, sort_keys=False)
     return profile_file, controllers_file
+
+
+def _temporary_launch_directory(prefix: str) -> str:
+    """Keep generated files available to launch subprocesses until the launcher exits."""
+    directory = tempfile.mkdtemp(prefix=prefix)
+    atexit.register(shutil.rmtree, directory, ignore_errors=True)
+    return directory
 
 
 def _profile_camera_tf_base_link(profile_name: str):
@@ -200,7 +209,8 @@ def _profile_camera_tf_base_link(profile_name: str):
         (legacy profiles fall back to wheel_radius - wheel_z_offset)
       chassis_link -> camera_link: (cam_pos_x, cam_pos_y, cam_pos_z, cam_rpy)
     """
-    profile_file, _ = _profile_assets(profile_name)
+    pkg_share = get_package_share_directory("studica_vmxpi_ros2")
+    profile_file = launch_profile_directory(pkg_share, profile_name) / "robot_profile.yaml"
     with open(profile_file, "r", encoding="utf-8") as stream:
         profile_data = yaml.safe_load(stream) or {}
 
@@ -211,13 +221,13 @@ def _profile_camera_tf_base_link(profile_name: str):
     if not isinstance(drive_cfg, dict):
         raise ValueError(f"Missing drive mapping in profile: {profile_file}")
 
-    # Keep defaults synchronized with description/robot/urdf/robot_description.urdf.xacro.
+    # Keep defaults synchronized with description/urdf/robot.urdf.xacro.
     base_length = float(xacro_cfg.get("base_length", 0.4))
     base_height = float(xacro_cfg.get("base_height", 0.1))
     wheel_radius = float(drive_cfg.get("wheel_radius_m", 0.05))
     wheel_z_offset = float(xacro_cfg.get("wheel_z_offset", -0.027))
 
-    cam_pos_x = float(xacro_cfg.get("cam_pos_x", base_length / 2.0))
+    cam_pos_x = float(xacro_cfg.get("cam_pos_x", base_length / 4.0))
     cam_pos_y = float(xacro_cfg.get("cam_pos_y", 0.0))
     cam_pos_z = float(xacro_cfg.get("cam_pos_z", base_height / 2.0))
     cam_roll = float(xacro_cfg.get("cam_roll", 0.0))
@@ -240,7 +250,8 @@ def _profile_camera_tf_base_link(profile_name: str):
 
 def _profile_lidar_type(profile_name: str, default: str = "tmini") -> str:
     """Resolve optional hardware.lidar_type from robot profile (fallback to default)."""
-    profile_file, _ = _profile_assets(profile_name)
+    pkg_share = get_package_share_directory("studica_vmxpi_ros2")
+    profile_file = launch_profile_directory(pkg_share, profile_name) / "robot_profile.yaml"
     with open(profile_file, "r", encoding="utf-8") as stream:
         profile_data = yaml.safe_load(stream) or {}
 

@@ -22,6 +22,7 @@ except ImportError as exc:  # pragma: no cover
 
 
 PROFILE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+CHASSIS_MESH_URI_RE = re.compile(r"package://([A-Za-z][A-Za-z0-9_]*)/([^\\?#\x00-\x1f]+)")
 
 REQUIRED_XACRO_KEYS = (
     "base_mass",
@@ -212,6 +213,8 @@ def validate_profile_files(
     profile_name: str,
     profile_file: Path | str,
     controllers_file: Path | str,
+    *,
+    check_mesh_file: bool = False,
 ) -> tuple[list[str], str, str, str]:
     profile_path = Path(profile_file)
     controllers_path = Path(controllers_file)
@@ -314,7 +317,9 @@ def validate_profile_files(
                     f"hardware.safety_gate.{timing_key} must be numeric"
                 )
 
-    uses_physical_geometry = any(key in xacro_cfg for key in PHYSICAL_GEOMETRY_KEYS)
+    uses_physical_geometry = any(
+        key in xacro_cfg for key in PHYSICAL_GEOMETRY_KEYS if key != "use_chassis_mesh"
+    )
     if uses_physical_geometry:
         for key in PHYSICAL_GEOMETRY_KEYS:
             if key not in xacro_cfg:
@@ -346,16 +351,33 @@ def validate_profile_files(
                 "'chassis_mesh_scale' must be numeric and > 0"
             )
 
+    use_chassis_mesh = xacro_cfg.get("use_chassis_mesh", True)
+    if not isinstance(use_chassis_mesh, bool):
+        errors.append(f"{profile_name}: {profile_path} xacro key 'use_chassis_mesh' must be bool")
+
+    if "chassis_mesh" in xacro_cfg:
+        uri = xacro_cfg["chassis_mesh"]
+        match = CHASSIS_MESH_URI_RE.fullmatch(uri) if isinstance(uri, str) else None
+        mesh_error = None
+        if match is None or any(part in ("", ".", "..") for part in match[2].split("/")):
+            mesh_error = "must be a package://<package>/<mesh-path> URI"
+        elif check_mesh_file and use_chassis_mesh:
+            from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
+
+            package, relative_path = match.groups()
+            try:
+                package_share = Path(get_package_share_directory(package))
+            except PackageNotFoundError:
+                mesh_error = f"package '{package}' was not found in the sourced ROS workspace"
+            else:
+                if not (package_share / relative_path).is_file():
+                    mesh_error = f"file '{uri}' was not found in the installed package"
+        if mesh_error is not None:
+            errors.append(f"{profile_name}: {profile_path} xacro.chassis_mesh {mesh_error}")
+
     if uses_physical_geometry:
         for key in PHYSICAL_GEOMETRY_KEYS:
-            if key == "use_chassis_mesh":
-                if not isinstance(xacro_cfg[key], bool):
-                    errors.append(
-                        f"{profile_name}: {profile_path} xacro key "
-                        "'use_chassis_mesh' must be bool"
-                    )
-                continue
-            if not _is_number(xacro_cfg[key]):
+            if key != "use_chassis_mesh" and not _is_number(xacro_cfg[key]):
                 errors.append(
                     f"{profile_name}: {profile_path} xacro key '{key}' must be numeric"
                 )
@@ -738,6 +760,7 @@ def validate_profile_for_launch(
         profile_name=profile_name,
         profile_file=profile_file,
         controllers_file=controllers_file,
+        check_mesh_file=True,
     )
     if errors:
         joined_errors = "\n  - ".join(errors)
