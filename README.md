@@ -341,23 +341,5 @@ cd "$STUDICA_WS/src/studica_vmxpi_ros2"
 ./scripts/check_project.sh
 ```
 
-Before sharing a change, build and run tests from the workspace root:
-
-```bash
-cd "$STUDICA_WS"
-source "$HOME/.ros/studica_sim.env"
-source /opt/ros/humble/setup.bash
-colcon build --symlink-install
-colcon test --packages-select \
-  studica_drivers studica_robot_monitor studica_vmxpi_ros2
-colcon test-result --verbose
-```
-
-If `colcon list --names-only` includes the optional `studica_ros2_control`
-package, add it to `--packages-select` to run its tests too.
-
-Keep the workspace's existing copied or symlink install mode consistent; see
-[Installation](docs/INSTALL.md#manual-build-after-editing-code).
-
-Tests and setup never initiate motion; physical regression is separate and
-instructor-supervised.
+Before sharing a change, follow the [PC build and test instructions](docs/ROS2_DEVELOPER_GUIDE.md#pc-build-and-validation).
+The developer example tests require a loopback-only network namespace.

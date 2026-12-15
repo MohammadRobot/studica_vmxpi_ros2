@@ -67,35 +67,37 @@ Fresh terminal, outside Conda and student overlays:
 source /opt/ros/humble/setup.bash
 cd ~/studica_ws
 export GZ_VERSION=harmonic CMAKE_BUILD_PARALLEL_LEVEL=2
-colcon build --packages-up-to studica_vmxpi_ros2 --parallel-workers 2 \
+colcon build --symlink-install --packages-up-to studica_vmxpi_ros2 --parallel-workers 2 \
   --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo
 source install/local_setup.bash
 ```
 
-Keep the existing workspace's install layout; do not switch it to symlink or
-merge install incidentally. On x86 without VMX SDK this builds the PC interfaces
+Use the workspace's existing install mode. Omit `--symlink-install` if the
+workspace was built with a copied install. On x86 without VMX SDK this builds the PC interfaces
 and driver stubs, **not** the ARM64 hardware plugin. A production build rejects
 stubs. Dependency pins are in `dependencies/sources.repos` (PC) and
 `dependencies/hardware.repos` (hardware). After reviewed cross-repository changes
 are committed, update the pins before constructing a release.
 
-Run non-actuating tests with no network route or device passthrough:
+Run the Studica package tests from the workspace root. These commands clear old
+test reports, run XML lint with access to upstream schemas, then run ROS tests
+in a loopback-only network namespace.
 
 ```bash
-env -i HOME="$HOME" USER="$USER" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+test_packages=(studica_drivers studica_robot_monitor studica_vmxpi_ros2)
+colcon test-result --delete-yes >/dev/null
+colcon test --packages-select "${test_packages[@]}" \
+  --return-code-on-test-failure --ctest-args -R '^xmllint$'
+env -u CYCLONEDDS_URI RMW_IMPLEMENTATION=rmw_cyclonedds_cpp ROS_LOCALHOST_ONLY=1 \
   unshare --user --map-root-user --net bash --noprofile --norc -c '
-    ip link set lo up
-    source /opt/ros/humble/setup.bash
-    source "$HOME/studica_ws/install/local_setup.bash"
-    export ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-    cd "$HOME/studica_ws"
-    colcon test --packages-select studica_drivers studica_robot_monitor studica_vmxpi_ros2 \
-      --executor sequential --ctest-args -E "cppcheck|headless" --output-on-failure
-    colcon test-result --verbose
-  '
+    ip link set lo up && exec "$@"
+  ' studica-tests colcon test --packages-select "${test_packages[@]}" \
+  --return-code-on-test-failure --ctest-args -E '^xmllint$'
+colcon test-result --verbose
 ```
 
-This scoped gate excludes cppcheck and headless Gazebo; it is not the full suite.
+If `colcon list --names-only` includes the optional `studica_ros2_control`
+package, build it and add it to the `test_packages` list to run its tests too.
 If user namespaces are unavailable, use a separate isolated fixture host.
 The [native build guide](NATIVE_BUILD.md) covers ARM64 compilation; PC binaries
 must never be copied to the Pi.
