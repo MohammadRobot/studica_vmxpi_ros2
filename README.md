@@ -349,9 +349,12 @@ source "$HOME/.ros/studica_sim.env"
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 colcon test --packages-select \
-  studica_drivers studica_robot_monitor studica_ros2_control studica_vmxpi_ros2
+  studica_drivers studica_robot_monitor studica_vmxpi_ros2
 colcon test-result --verbose
 ```
+
+If `colcon list --names-only` includes the optional `studica_ros2_control`
+package, add it to `--packages-select` to run its tests too.
 
 Keep the workspace's existing copied or symlink install mode consistent; see
 [Installation](docs/INSTALL.md#manual-build-after-editing-code).
