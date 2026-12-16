@@ -322,10 +322,8 @@ development, hardware, networking, troubleshooting, and instructor guides.
 
 ## Update a development robot from the PC
 
-Platform engineers can copy, build and restart the robot code with one command.
-The robot builds only this package with colcon; a failed build leaves the
-running code untouched, and the restart waits for you to confirm the robot is
-stopped with motor power off.
+One command copies this package to the robot, builds it there with colcon and,
+after you confirm the robot is stopped with motor power off, restarts it.
 
 ```bash
 export STUDICA_ROBOT=vmx@<robot-ip>   # once, e.g. in ~/.bashrc on the PC
@@ -334,8 +332,7 @@ scripts/robot_update.sh --setup        # first time on a robot only
 scripts/robot_update.sh                # every update after that
 ```
 
-See [Quick update of a development robot](docs/ROS2_DEVELOPER_GUIDE.md#quick-update-of-a-development-robot).
-Classroom and production robots use the [signed update path](docs/OTA_UPDATES.md).
+See the [developer guide](docs/ROS2_DEVELOPER_GUIDE.md#quick-update-of-a-development-robot); classroom robots use [signed updates](docs/OTA_UPDATES.md).
 
 ## Repository roles
 
