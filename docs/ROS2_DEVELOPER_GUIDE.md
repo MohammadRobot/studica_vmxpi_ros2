@@ -102,6 +102,43 @@ If user namespaces are unavailable, use a separate isolated fixture host.
 The [native build guide](NATIVE_BUILD.md) covers ARM64 compilation; PC binaries
 must never be copied to the Pi.
 
+## Quick update of a development robot
+
+One command from the PC copies this package to the robot, builds it there with
+colcon and restarts the robot service:
+
+```bash
+export STUDICA_ROBOT=vmx@<robot-ip>  # or pass vmx@<robot-ip> as the last argument
+cd ~/studica_ws/src/studica_vmxpi_ros2
+scripts/robot_update.sh --setup     # first time on a robot only
+scripts/robot_update.sh             # every update after that
+```
+
+Put the `export` line in `~/.bashrc` on your PC so you set it once. Set up SSH
+keys once with `ssh-copy-id vmx@<robot-ip>`. Keep real robot addresses out of
+the repository.
+
+What it does:
+
+- copies the source (no `.git`, build or install folders) to
+  `~/studica_ws/src/studica_vmxpi_ros2` on the robot;
+- builds only `studica_vmxpi_ros2`, with one worker and `MAKEFLAGS=-j2`, using
+  the same ROS, VMX driver and overlay environment as the service's runtime
+  script, and refuses to continue if the VMX hardware interface was not built;
+- `--setup` backs up the service's runtime script and adds one line so the
+  service loads this package from `~/studica_ws` (only this package, not the
+  rest of that workspace);
+- asks you to confirm the robot is stopped with motor power off, then restarts
+  `studica-classroom.service`.
+
+A failed build stops before the service is touched. `--dry-run` shows what
+would be copied, `--no-restart` builds only. YAML, launch, URDF and Python edits
+rebuild in seconds; C++ changes take minutes on the Pi. To undo `--setup`,
+restore the `.bak-<time>` copy of the runtime script next to the original.
+
+This is a developer tool. Classroom and production robots receive reviewed
+releases through the [signed update path](OTA_UPDATES.md).
+
 ## Standard launch commands
 
 After the appropriate **per-terminal** network setup, use one PC launch:

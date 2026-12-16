@@ -159,11 +159,15 @@ This is one shell command even though it spans lines. Expected startup facts:
 - monitoring begins without commanding motion.
 
 On shutdown, require `Managed shutdown requested`, controller shutdown,
-`Titan Successfully deactivated!`, successful hardware `shutdown`, and
+`Titan Successfully deactivated!`, `Titan stopped and disabled for shutdown.`,
+successful hardware `shutdown`, and
 `Managed VMX shutdown completed before HAL resource destruction` before the
 VMX RemoteServer and pigpio close. Treat any DIO/CAN error, failed zero/disable
 write, signal-handler stack trace, process abort, or SIGTERM escalation as a
-failed hardware gate.
+failed hardware gate. The plugin also stops and disables the Titan in
+`on_error` (any failed lifecycle transition) and in its destructor if no
+orderly stop was confirmed; a `failed to zero` or `failed to disable` error from
+either path also fails the gate.
 
 If the HAL reports permission or pigpio errors, stop and correct the root launch
 environment. Do not retry motion from the failed process.
@@ -407,7 +411,8 @@ for the measured baseline and filter bounds.
 2. verify zero target and measured wheel velocities;
 3. disable motor power;
 4. press `Ctrl+C` in hardware bringup and require both
-   `Titan Successfully deactivated!` and
+   `Titan Successfully deactivated!`,
+   `Titan stopped and disabled for shutdown.` and
    `Managed VMX shutdown completed before HAL resource destruction.`; any DIO
    board-communication error, failed zero-target write, vendor `signal_func()`
    stack trace, forced signal escalation, or nonzero exit fails the shutdown

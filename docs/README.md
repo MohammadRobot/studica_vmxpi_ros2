@@ -46,7 +46,7 @@ one-worker ARM64 compilation without Docker.
 - [Production progress](PRODUCTION_PROGRESS.md): configuration composition and remaining gates.
 - [RoboHiTec handoff](ROBOHITEC_HANDOFF.md): proposed configuration contract and fixtures.
 
-- [ROS 2 developer guide](ROS2_DEVELOPER_GUIDE.md): interfaces, builds and examples.
+- [ROS 2 developer guide](ROS2_DEVELOPER_GUIDE.md): interfaces, builds, examples and one-command robot updates.
 - [Minimal runtime candidate](MINIMAL_RUNTIME.md): startup, readiness and updates.
 - [Production acceptance](PRODUCTION_ACCEPTANCE.md): qualification evidence and resource sampling.
 - [2026-11-10 audit](ROS2_AUDIT_2026-11-10.md): findings, evidence and remaining gates.
