@@ -1,9 +1,7 @@
-"""Guard the VMX plugin's safe-stop paths.
-
-The VMX hardware plugin only compiles on the ARM64 runner, so x86 CI cannot
-exercise it. These source checks keep every lifecycle exit routed through the
-shared stop-and-disable helper.
-"""
+"""Guard the VMX plugin's safe-stop paths."""
+# The VMX hardware plugin only compiles on the ARM64 runner, so x86 CI cannot
+# exercise it. These source checks keep every lifecycle exit routed through the
+# shared stop-and-disable helper.
 from pathlib import Path
 import re
 
