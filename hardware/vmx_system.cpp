@@ -1043,6 +1043,7 @@ hardware_interface::CallbackReturn VmxSystemHardware::on_activate(
   titan_fault_latched_ = 0.0;
   last_fault_stop_time_ = {};
   titan_output_enabled_ = false;
+  safe_stop_confirmed_ = false;
   local_enable_gate_ =
     std::make_unique<local_enable_gate::LocalEnableGate>(local_enable_gate_config_);
   update_local_enable_state_interfaces(
@@ -1142,29 +1143,103 @@ hardware_interface::CallbackReturn VmxSystemHardware::on_activate(
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
+bool VmxSystemHardware::establish_safe_stop(const char * context) noexcept
+{
+  // Every exit path from the active state ends here: deactivate, shutdown,
+  // an error transition and destruction. Zero the commands first so a failed
+  // disable still leaves no motion request in the Titan, then disable output.
+  bool safe = false;
+  try {
+    std::fill(hw_commands_.begin(), hw_commands_.end(), 0.0);
+    std::fill(hw_commanded_velocities_.begin(), hw_commanded_velocities_.end(), 0.0);
+    if (titan_driver_) {
+      const bool stopped = stop_all_motors();
+      const bool disabled = titan_driver_->TryEnable(false);
+      if (disabled) {
+        titan_output_enabled_ = false;
+      }
+      safe = stopped && disabled;
+      safe_stop_confirmed_ = safe;
+      if (!safe) {
+        RCLCPP_ERROR(
+          get_logger(), "%s: failed to %s the Titan.", context,
+          !stopped && !disabled ? "zero or disable" : (!stopped ? "zero" : "disable"));
+      }
+    } else {
+      // Nothing was ever enabled without a driver.
+      titan_output_enabled_ = false;
+      safe = true;
+      safe_stop_confirmed_ = true;
+    }
+    if (start_led_output_) {
+      start_led_output_->Set(false);
+    }
+    if (stop_led_output_) {
+      stop_led_output_->Set(false);
+    }
+    safety_start_led_on_ = 0.0;
+    safety_stop_led_on_ = 0.0;
+    safety_motion_enabled_ = 0.0;
+  } catch (...) {
+    safe = false;
+  }
+  return safe;
+}
+
 hardware_interface::CallbackReturn VmxSystemHardware::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
-  if (titan_driver_) { // Check if titan_driver_ is valid before using
-    stop_all_motors();
-    if (titan_driver_->TryEnable(false)) {
-      titan_output_enabled_ = false;
-    }
-  } else {
+  if (!titan_driver_) {
     RCLCPP_WARN(get_logger(), "Titan driver is not initialized in on_deactivate, nothing to disable.");
   }
-  if (start_led_output_) {
-    start_led_output_->Set(false);
-  }
-  if (stop_led_output_) {
-    stop_led_output_->Set(false);
-  }
-  safety_start_led_on_ = 0.0;
-  safety_stop_led_on_ = 0.0;
+  establish_safe_stop("on_deactivate");
 
   RCLCPP_INFO(get_logger(), "Titan Successfully deactivated!");
 
   return hardware_interface::CallbackReturn::SUCCESS;
+}
+
+hardware_interface::CallbackReturn VmxSystemHardware::on_shutdown(
+  const rclcpp_lifecycle::State & /*previous_state*/)
+{
+  // Shutdown can be requested straight from the active state, with no
+  // deactivate first, so the Titan must be stopped and disabled here too.
+  if (!establish_safe_stop("on_shutdown")) {
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+  RCLCPP_INFO(get_logger(), "Titan stopped and disabled for shutdown.");
+  return hardware_interface::CallbackReturn::SUCCESS;
+}
+
+hardware_interface::CallbackReturn VmxSystemHardware::on_error(
+  const rclcpp_lifecycle::State & /*previous_state*/)
+{
+  // Reached when any transition callback fails, including a partly completed
+  // on_activate. Treat it as a fault: stop, disable and keep the latch set so
+  // only a fresh activation can clear it.
+  fault_latched_ = true;
+  titan_fault_latched_ = 1.0;
+  if (fault_reason_.empty()) {
+    fault_reason_ = "LIFECYCLE_ERROR";
+  }
+  if (!establish_safe_stop("on_error")) {
+    // FAILURE finalizes the component so it cannot be reactivated while the
+    // Titan state is unknown.
+    return hardware_interface::CallbackReturn::FAILURE;
+  }
+  RCLCPP_ERROR(get_logger(), "Titan stopped and disabled after a lifecycle error.");
+  return hardware_interface::CallbackReturn::SUCCESS;
+}
+
+VmxSystemHardware::~VmxSystemHardware()
+{
+  // Last line of defence when the controller manager exits without running
+  // the lifecycle shutdown (for example on SIGINT in Humble). Members are
+  // still alive here; the driver and VMX handle are destroyed after this
+  // body runs. Skip the writes when an orderly exit already confirmed them.
+  if (!safe_stop_confirmed_ || titan_output_enabled_) {
+    establish_safe_stop("destructor");
+  }
 }
 
 hardware_interface::return_type VmxSystemHardware::read(
