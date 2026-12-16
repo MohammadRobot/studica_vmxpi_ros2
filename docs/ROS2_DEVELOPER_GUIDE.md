@@ -102,6 +102,30 @@ If user namespaces are unavailable, use a separate isolated fixture host.
 The [native build guide](NATIVE_BUILD.md) covers ARM64 compilation; PC binaries
 must never be copied to the Pi.
 
+## Quick update of a development robot
+
+For fast iteration on one development robot, copy this package from the PC and
+build it on the robot with colcon, then restart the robot service:
+
+```bash
+cd ~/studica_ws/src/studica_vmxpi_ros2
+scripts/robot_update.sh --dry-run vmx@<robot>   # show what would change
+scripts/robot_update.sh vmx@<robot>
+```
+
+The script needs SSH access (`ssh-copy-id vmx@<robot>` once) and an existing
+checkout at `~/studica_ws/src/studica_vmxpi_ros2` on the robot. It builds only
+`studica_vmxpi_ros2` with one worker and `MAKEFLAGS=-j2`, and stops before the
+restart if the build fails. It restarts `studica-classroom.service` only when
+that service sources the workspace that was just built, and asks you to confirm
+the robot is stopped with motor power off first. Use `--no-restart` to build
+only, `--workspace` for another workspace and `--packages` to also rebuild
+`studica_drivers` from the source already on the robot. YAML, launch, URDF and
+Python edits rebuild in seconds; C++ changes take minutes on the Pi.
+
+This is a developer tool. Classroom and production robots receive reviewed
+releases through the [signed update path](OTA_UPDATES.md).
+
 ## Standard launch commands
 
 After the appropriate **per-terminal** network setup, use one PC launch:
