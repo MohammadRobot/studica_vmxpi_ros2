@@ -104,24 +104,35 @@ must never be copied to the Pi.
 
 ## Quick update of a development robot
 
-For fast iteration on one development robot, copy this package from the PC and
-build it on the robot with colcon, then restart the robot service:
+One command from the PC copies this package to the robot, builds it there with
+colcon and restarts the robot service:
 
 ```bash
 cd ~/studica_ws/src/studica_vmxpi_ros2
-scripts/robot_update.sh --dry-run vmx@<robot>   # show what would change
-scripts/robot_update.sh vmx@<robot>
+scripts/robot_update.sh --setup     # first time on a robot only
+scripts/robot_update.sh             # every update after that
 ```
 
-The script needs SSH access (`ssh-copy-id vmx@<robot>` once) and an existing
-checkout at `~/studica_ws/src/studica_vmxpi_ros2` on the robot. It builds only
-`studica_vmxpi_ros2` with one worker and `MAKEFLAGS=-j2`, and stops before the
-restart if the build fails. It restarts `studica-classroom.service` only when
-that service sources the workspace that was just built, and asks you to confirm
-the robot is stopped with motor power off first. Use `--no-restart` to build
-only, `--workspace` for another workspace and `--packages` to also rebuild
-`studica_drivers` from the source already on the robot. YAML, launch, URDF and
-Python edits rebuild in seconds; C++ changes take minutes on the Pi.
+The default robot is `vmx@192.168.2.173`; pass another `user@host` as the last
+argument. Set up SSH keys once with `ssh-copy-id vmx@<robot>`.
+
+What it does:
+
+- copies the source (no `.git`, build or install folders) to
+  `~/studica_ws/src/studica_vmxpi_ros2` on the robot;
+- builds only `studica_vmxpi_ros2`, with one worker and `MAKEFLAGS=-j2`, using
+  the same ROS, VMX driver and overlay environment as the service's runtime
+  script, and refuses to continue if the VMX hardware interface was not built;
+- `--setup` backs up the service's runtime script and adds one line so the
+  service loads this package from `~/studica_ws` (only this package, not the
+  rest of that workspace);
+- asks you to confirm the robot is stopped with motor power off, then restarts
+  `studica-classroom.service`.
+
+A failed build stops before the service is touched. `--dry-run` shows what
+would be copied, `--no-restart` builds only. YAML, launch, URDF and Python edits
+rebuild in seconds; C++ changes take minutes on the Pi. To undo `--setup`,
+restore the `.bak-<time>` copy of the runtime script next to the original.
 
 This is a developer tool. Classroom and production robots receive reviewed
 releases through the [signed update path](OTA_UPDATES.md).
