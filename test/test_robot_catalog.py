@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from studica_robot_platform.catalog import describe, load_catalog, select
 from studica_robot_platform.configuration import compose, digest
+from studica_robot_platform.profile_names import canonical_profile_name, resolve_profile_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / 'catalog/ground-robots-v1.json'
@@ -132,7 +133,7 @@ def test_renamed_stack_can_read_existing_calibration_and_profile_directory(tmp_p
     assert new_config['profile_sha256'] == old_config['profile_sha256']
 
 
-@pytest.mark.parametrize('alias', ['class_4wd', 'worldskills_amr_4wd'])
+@pytest.mark.parametrize('alias', ['class_4wd'])
 def test_robot_4wd_accepts_previous_profile_names(alias, tmp_path):
     profile = tmp_path / 'robot_4wd'
     profile.mkdir()
@@ -143,18 +144,27 @@ def test_robot_4wd_accepts_previous_profile_names(alias, tmp_path):
     assert configuration['drive']['layout'] == 'diff_4wd'
 
 
-def test_installed_profile_name_takes_precedence_over_an_alias(tmp_path):
+def test_worldskills_amr_4wd_is_its_own_profile_not_an_alias(tmp_path):
+    assert canonical_profile_name('worldskills_amr_4wd') == 'worldskills_amr_4wd'
     for profile_id in ('robot_4wd', 'worldskills_amr_4wd'):
         profile = tmp_path / profile_id
         profile.mkdir()
         for name in ('robot_profile.yaml', 'robot_controllers.yaml'):
-            (profile / name).symlink_to(PROFILES / 'robot_4wd' / name)
+            (profile / name).symlink_to(PROFILES / profile_id / name)
     device, calibration = inputs('worldskills_amr_4wd')
 
     _, configuration = compose(tmp_path, device, calibration, VALIDATOR)
     assert configuration['profile_id'] == 'worldskills_amr_4wd'
-    with pytest.raises(ValueError, match='device profile differs'):
-        select(load_catalog(CATALOG), 'class_4wd', device, calibration, tmp_path, VALIDATOR)
     calibration['robot_profile'] = 'robot_4wd'
     with pytest.raises(ValueError, match='calibration belongs'):
         compose(tmp_path, device, calibration, VALIDATOR)
+
+
+def test_worldskills_amr_4wd_never_resolves_to_robot_4wd(tmp_path):
+    profile = tmp_path / 'robot_4wd'
+    profile.mkdir()
+    for name in ('robot_profile.yaml', 'robot_controllers.yaml'):
+        (profile / name).symlink_to(PROFILES / 'robot_4wd' / name)
+    assert resolve_profile_directory(tmp_path, 'worldskills_amr_4wd') == tmp_path / 'worldskills_amr_4wd'
+    with pytest.raises(FileNotFoundError):
+        compose(tmp_path, *inputs('worldskills_amr_4wd'), VALIDATOR)
