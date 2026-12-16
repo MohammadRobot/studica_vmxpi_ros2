@@ -5,7 +5,6 @@ from pathlib import Path
 
 _LEGACY_NAMES = {
     "class_2wd": "worldskills_amr_2wd",
-    "worldskills_amr_4wd": "robot_4wd",
     "class_4wd": "robot_4wd",
     "class_mecanum": "worldskills_amr_mecanum",
     "class_omni": "worldskills_amr_omni",
