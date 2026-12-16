@@ -108,13 +108,15 @@ One command from the PC copies this package to the robot, builds it there with
 colcon and restarts the robot service:
 
 ```bash
+export STUDICA_ROBOT=vmx@<robot-ip>  # or pass vmx@<robot-ip> as the last argument
 cd ~/studica_ws/src/studica_vmxpi_ros2
 scripts/robot_update.sh --setup     # first time on a robot only
 scripts/robot_update.sh             # every update after that
 ```
 
-The default robot is `vmx@192.168.2.173`; pass another `user@host` as the last
-argument. Set up SSH keys once with `ssh-copy-id vmx@<robot>`.
+Put the `export` line in `~/.bashrc` on your PC so you set it once. Set up SSH
+keys once with `ssh-copy-id vmx@<robot-ip>`. Keep real robot addresses out of
+the repository.
 
 What it does:
 

@@ -15,7 +15,8 @@ Usage: scripts/robot_update.sh [options] [user@robot]
 
 Copy studica_vmxpi_ros2 to the robot, build it there with colcon against the
 same libraries the robot service uses, and restart the service.
-Default robot: vmx@192.168.2.173.
+The robot is the user@robot argument, or STUDICA_ROBOT if no argument is given
+(for example: export STUDICA_ROBOT=vmx@<robot-ip> in ~/.bashrc).
 
 First time on a robot, run once with --setup. After that, just run the script.
 
@@ -32,7 +33,7 @@ Options:
 USAGE
 }
 
-robot="vmx@192.168.2.173"
+robot="${STUDICA_ROBOT:-}"
 # shellcheck disable=SC2088  # expanded by the robot's shell, not here
 workspace='~/studica_ws'
 service="studica-classroom.service"
@@ -54,6 +55,12 @@ while [[ $# -gt 0 ]]; do
     *) robot="$1"; shift ;;
   esac
 done
+
+if [[ -z "$robot" ]]; then
+  echo "No robot given. Pass user@robot or set STUDICA_ROBOT=vmx@<robot-ip>." >&2
+  usage >&2
+  exit 2
+fi
 
 for value in "$workspace" "$service" "$robot"; do
   if [[ ! "$value" =~ ^[A-Za-z0-9_./~@-]+$ ]]; then

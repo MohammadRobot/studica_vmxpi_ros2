@@ -320,6 +320,23 @@ and use the guarded lifted-wheel validator before any floor test.
 The [documentation index](docs/README.md) links installation, course, API,
 development, hardware, networking, troubleshooting, and instructor guides.
 
+## Update a development robot from the PC
+
+Platform engineers can copy, build and restart the robot code with one command.
+The robot builds only this package with colcon; a failed build leaves the
+running code untouched, and the restart waits for you to confirm the robot is
+stopped with motor power off.
+
+```bash
+export STUDICA_ROBOT=vmx@<robot-ip>   # once, e.g. in ~/.bashrc on the PC
+cd "$STUDICA_WS/src/studica_vmxpi_ros2"
+scripts/robot_update.sh --setup        # first time on a robot only
+scripts/robot_update.sh                # every update after that
+```
+
+See [Quick update of a development robot](docs/ROS2_DEVELOPER_GUIDE.md#quick-update-of-a-development-robot).
+Classroom and production robots use the [signed update path](docs/OTA_UPDATES.md).
+
 ## Repository roles
 
 - Student packages (for example `studica_robot_apps`) in `~/ros2_ws`: application behaviors and tests

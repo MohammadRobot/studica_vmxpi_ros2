@@ -21,7 +21,7 @@ control layout, motor ports and sensor connections.
 
 ## Classroom VMXPi — automatic RGB-D and RoboHiTec OS
 
-This setup applies to the Stack 4WD classroom robot at `vmx@192.168.2.173`.
+This setup applies to the Stack 4WD classroom robot at `vmx@<robot-ip>`.
 It uses ROS 2 Humble, Cyclone DDS domain `78`, and the Orbbec Gemini E.
 The guarded RT spare uses the separate procedure below.
 
@@ -51,8 +51,8 @@ SSH connection:
 
 ```bash
 scp -o StrictHostKeyChecking=yes deployment/training/studica-classroom-rgbd.service \
-  vmx@192.168.2.173:~/studica-classroom-rgbd.service
-ssh -o StrictHostKeyChecking=yes vmx@192.168.2.173
+  vmx@<robot-ip>:~/studica-classroom-rgbd.service
+ssh -o StrictHostKeyChecking=yes vmx@<robot-ip>
 ```
 
 On the VMXPi, verify and enable the service for the next power-on:
@@ -76,7 +76,7 @@ begin while the robot is stationary with Start released.
 1. On the PC, open the [local RoboHiTec dashboard](http://127.0.0.1:8080/)
    using the RoboHiTec build with the **Live sensors** panels.
 2. Under **Work with**, choose **Physical robot** and check that the title
-   says **Studica Stack 4WD (192.168.2.173)**. The classroom profile uses
+   says **Studica Stack 4WD (<robot-ip>)**. The classroom profile uses
    domain `78`, Cyclone DDS, and the instructor-provisioned peer profile.
 3. Under **RGB camera**, click **Start preview**. The **Live sensors**
    section below it updates as the following messages arrive.
@@ -101,7 +101,7 @@ Record the boot ID before shutting down. After power-on, reconnect over
 SSH and confirm the boot ID changed and both units are active:
 
 ```bash
-ssh -o StrictHostKeyChecking=yes vmx@192.168.2.173
+ssh -o StrictHostKeyChecking=yes vmx@<robot-ip>
 cat /proc/sys/kernel/random/boot_id
 systemctl is-active studica-classroom.service studica-classroom-rgbd.service
 systemctl show studica-classroom.service studica-classroom-rgbd.service \
@@ -257,7 +257,7 @@ Power on and allow the Pi to boot. The `studica-classroom.service` starts hardwa
 LiDAR, odometry and TF automatically. It uses the same application command input
 for **drive, SLAM and navigation**. No SSH command or robot restart is needed to
 switch PC modes. The camera was off by default in this earlier profile. For
-`192.168.2.173` use [automatic RGB-D startup above](#classroom-vmxpi--automatic-rgb-d-and-robohitec-os).
+the classroom robot use [automatic RGB-D startup above](#classroom-vmxpi--automatic-rgb-d-and-robohitec-os).
 
 Use physical **Stop** before changing modes. Close the old PC launch with Ctrl+C,
 then start the desired launch below. Wait for live robot data before pressing
