@@ -4,6 +4,7 @@
 """Source-tree contract checks for the beginner launch surface."""
 
 import importlib.util
+import math
 from pathlib import Path
 import py_compile
 import sys
@@ -28,6 +29,63 @@ from profile_validation import validate_profile_files  # noqa: E402
 
 
 class BeginnerLaunchContractTest(unittest.TestCase):
+
+    def test_studica_x_drive_gazebo_geometry_and_controller(self):
+        with patch("_launch_helpers.get_package_share_directory", return_value=str(ROOT / "bringup")), patch(
+            "ament_index_python.packages.get_package_share_directory", return_value=str(ROOT)
+        ):
+            path, params = _profile_assets("studica_x_drive", use_gz_sim=True)
+            document = xacro.process_file(
+                str(ROOT / "description/urdf/robot.urdf.xacro"),
+                mappings={"profile_file": str(path), "use_gz_sim": "true"},
+            )
+        robot = ET.fromstring(document.toxml())
+        chassis = robot.find("link[@name='chassis_link']")
+        mesh = "description/meshes/frames/studica_x_drive_frame.dae"
+        self.assertEqual(chassis.find("visual/geometry/mesh").get("filename"),
+                         f"package://studica_vmxpi_ros2/{mesh}")
+        self.assertTrue(ET.parse(ROOT / mesh).findall(".//{*}triangles"))
+        self.assertEqual(chassis.find("collision/origin").get("xyz"), "0 0 0")
+        height = float(robot.find("joint[@name='base_link_joint']/origin").get("xyz").split()[2])
+        offset = float(chassis.find("visual/origin").get("xyz").split()[2])
+        self.assertAlmostEqual(height + offset, 0.016)
+        drive = yaml.safe_load(Path(params).read_text())["omni_base_controller"]["ros__parameters"]
+        self.assertAlmostEqual(drive["kinematics.wheels_radius"], 0.05 * math.sqrt(2))
+        self.assertEqual(drive["reference_timeout"], 0.5)
+        for pos, x, y in (
+            ("front_left", 0.13, 0.13), ("front_right", 0.13, -0.13),
+            ("rear_left", -0.13, 0.13), ("rear_right", -0.13, -0.13),
+        ):
+            with self.subTest(wheel=pos):
+                name = drive[f"{pos}_wheel_command_joint_name"]
+                joint = robot.find(f"joint[@name='{name}']")
+                origin = joint.find("origin")
+                px, py, pz = map(float, origin.get("xyz").split())
+                self.assertEqual((px, py), (x, y))
+                self.assertAlmostEqual(height + pz, 0.05)
+                yaw = float(origin.get("rpy").split()[2])
+                self.assertAlmostEqual(yaw, -math.copysign(math.pi / 4, x * y))
+                wheel = robot.find(f"link[@name='{pos}_wheel']")
+                self.assertEqual(float(wheel.find("collision/geometry/sphere").get("radius")), 0.05)
+                self.assertTrue(wheel.find("visual/geometry/mesh").get("filename").endswith(
+                    "/omni_wheel_v2.dae"))
+                self.assertAlmostEqual(
+                    drive["kinematics.sum_of_robot_center_projection_on_X_Y_axis"], abs(x) + abs(y)
+                )
+
+    def test_studica_x_drive_rejects_hardware(self):
+        folder = ROOT / "bringup/config/profiles/studica_x_drive"
+        profile = folder / "robot_profile.yaml"
+        errors, *_ = validate_profile_files(
+            folder.name, profile, folder / "robot_controllers.yaml", use_hardware=True
+        )
+        self.assertTrue(any("simulation-only" in error for error in errors))
+        with patch("ament_index_python.packages.get_package_share_directory", return_value=str(ROOT)):
+            with self.assertRaisesRegex(xacro.XacroException, "simulation-only"):
+                xacro.process_file(
+                    str(ROOT / "description/urdf/robot.urdf.xacro"),
+                    mappings={"profile_file": str(profile), "use_hardware": "true"},
+                )
 
     def test_profile_mesh_changes_only_the_chassis_visual(self):
         source = ROOT / "bringup/config/profiles/worldskills_amr_4wd/robot_profile.yaml"

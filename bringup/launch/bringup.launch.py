@@ -133,7 +133,7 @@ def _runtime_actions(context, *args, **kwargs):
         drive_controller_name,
         drive_controller_type,
         drive_wheel_layout,
-    ) = validate_profile_for_launch(pkg_share, robot_profile)
+    ) = validate_profile_for_launch(pkg_share, robot_profile, use_hardware=mode == "hardware")
     robot_profile = Path(profile_file).parent.name
     drive_cmd_topic, drive_odom_topic = drive_topics(
         drive_controller_name, drive_controller_type

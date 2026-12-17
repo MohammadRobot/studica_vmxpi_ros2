@@ -215,6 +215,7 @@ def validate_profile_files(
     controllers_file: Path | str,
     *,
     check_mesh_file: bool = False,
+    use_hardware: bool = False,
 ) -> tuple[list[str], str, str, str]:
     profile_path = Path(profile_file)
     controllers_path = Path(controllers_file)
@@ -248,6 +249,12 @@ def validate_profile_files(
     except Exception as exc:  # pylint: disable=broad-except
         errors.append(f"{profile_name}: failed to parse {controllers_path}: {exc}")
         return errors, drive_controller_name, drive_controller_type, drive_wheel_layout
+
+    simulation_only = profile.get("simulation_only", False)
+    if not isinstance(simulation_only, bool):
+        errors.append(f"{profile_name}: simulation_only must be a boolean")
+    elif simulation_only and use_hardware:
+        errors.append(f"{profile_name}: simulation-only profile cannot use hardware")
 
     xacro_cfg = profile.get("xacro")
     hw_cfg = profile.get("hardware")
@@ -342,6 +349,9 @@ def validate_profile_files(
             errors.append(
                 f"{profile_name}: {profile_path} xacro key '{key}' must be > 0"
             )
+
+    if not _is_number(xacro_cfg.get("chassis_mesh_offset_z", 0.0)):
+        errors.append(f"{profile_name}: xacro.chassis_mesh_offset_z must be finite and numeric")
 
     if "chassis_mesh_scale" in xacro_cfg:
         mesh_scale = xacro_cfg["chassis_mesh_scale"]
@@ -752,6 +762,8 @@ def launch_profile_directory(package_share_dir: str, profile_name: str) -> Path:
 def validate_profile_for_launch(
     package_share_dir: str,
     profile_name: str,
+    *,
+    use_hardware: bool = False,
 ) -> tuple[str, str, str, str, str]:
     profile_dir = launch_profile_directory(package_share_dir, profile_name)
     profile_file = profile_dir / "robot_profile.yaml"
@@ -761,6 +773,7 @@ def validate_profile_for_launch(
         profile_file=profile_file,
         controllers_file=controllers_file,
         check_mesh_file=True,
+        use_hardware=use_hardware,
     )
     if errors:
         joined_errors = "\n  - ".join(errors)

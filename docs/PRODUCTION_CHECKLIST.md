@@ -1,6 +1,6 @@
 # Remaining production checklist
 
-Updated through 2026-12-09. Latest CI-verified platform source is
+Updated through 2026-12-17. Latest CI-verified platform source is
 `76c7b85`. The [production handoff](PRODUCTION_HANDOFF.md) records the
 guarded physical spare-card staging, its exact artifact identities and
 the limits of the local and CI evidence. The staged review release remains
@@ -14,6 +14,21 @@ Follow the [ROS 2 Humble engineering baseline](ROS2_DEVELOPER_GUIDE.md#ros-2-hum
 See [Ground robot platform roadmap](STUDICA_GROUND_PLATFORM_PLAN.md) for the expanded catalog, factory startup and networking plan. Detailed model geometry and TF are deferred until per-model work.
 
 ## Completed software evidence
+
+### Studica X-drive simulation, 2026-12-17
+
+- [x] Local changes on `2af613c`, ROS 2 Humble and Gazebo Harmonic 8.16.
+  Built the PC package and validated the 50,000-triangle chassis, four
+  100 mm omni wheel joints, projected radius and simulation-only guard.
+  The isolated stationary run produced joint states, odometry, IMU, laser
+  scans, TF and simulation clock data. Three controllers reported active.
+- [ ] Motion signs, stop timing and physical measurements remain unverified.
+  One Fast DDS teardown crashed during participant removal. The local
+  preview exited cleanly via Ctrl+Q with the Cyclone DDS simulation config.
+  In timed runs, interrupting the launch process required SIGTERM for Gazebo.
+  Investigate teardown separately before relying on Fast DDS for this setup.
+
+### Earlier evidence
 
 - [x] Review/publish baseline source and pin the checked driver API.
 - [x] Baseline GitHub build/test and headless Harmonic jobs pass.
