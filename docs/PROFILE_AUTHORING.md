@@ -13,6 +13,7 @@ The retained variants are:
 | `worldskills_amr_4wd` | — | four-wheel differential | WorldSkills chassis with 120 mm wheels |
 | `worldskills_amr_mecanum` | `class_mecanum` | four mecanum wheels | advanced holonomic lesson |
 | `worldskills_amr_omni` | `class_omni` | four omni wheels | advanced holonomic lesson |
+| `studica_x_drive` | — | four 100 mm omni wheels | CAD-based X-drive simulation |
 | `studica_stack_4wd` | `stack_4wd` | compact four-wheel differential | measured physical robot |
 
 An existing profile folder takes precedence over an alias with the same name.
@@ -34,6 +35,27 @@ Do not rename a variant to make it the default. Select it explicitly through
 advanced `bringup.launch.py` only after its simulation acceptance passes.
 
 ## Profile files
+
+### Studica X-drive
+
+After building and sourcing the PC workspace, use an isolated simulator session
+with no physical devices. The following starts Gazebo with the joystick and
+camera stream off. The camera model remains visible.
+
+```bash
+ros2 launch studica_vmxpi_ros2 bringup.launch.py mode:=gz_sim \
+  robot_profile:=studica_x_drive world:=diff_drive gui:=false \
+  use_joystick:=false use_lidar:=true sim_enable_camera:=false
+```
+
+The profile uses the [Studica X-drive frame](../description/meshes/frames/README.md)
+and the existing omni controller with a 0.26 m projection sum. The simulator
+projects the 0.05 m wheel radius onto the diagonal drive axes. The mass and
+sensor poses are estimates for simulation. The optional top-level field
+`simulation_only: true` rejects hardware bringup and hardware Xacro expansion.
+No physical model or calibration is selected in the vendor catalog.
+
+### Directory layout
 
 Each directory below `bringup/config/profiles/<PROFILE>/` contains:
 
@@ -106,6 +128,10 @@ Omit `chassis_mesh` to use the bundled mesh for the wheel layout. Set an existin
 its scale control the visual. Collision, inertia, TF, and the navigation
 footprint use the profile geometry. For a mesh from another package, source
 that package and [export its Gazebo resource path](https://github.com/gazebosim/ros_gz/tree/ros2/ros_gz_sim#using-gazeborostag-to-specify-resource-paths).
+
+For a mesh with a bottom-plane origin, set `xacro.chassis_mesh_offset_z` to
+minus half the body height in metres. This moves only the mesh visual. The
+default offset is zero for centred meshes.
 
 The `studica_stack_4wd` profile reuses the existing chassis, wheel, and sensor meshes.
 Its geometry, hardware mapping, and odometry calibration were confirmed during

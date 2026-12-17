@@ -18,6 +18,9 @@
       </xacro:if>
       <xacro:unless value="${use_gz_sim}">
       <xacro:if value="${use_hardware}">
+        <xacro:if value="${profile.get('simulation_only', False)}">
+          ${xacro.fatal('A simulation-only profile cannot use hardware')}
+        </xacro:if>
         <hardware>
           <plugin>studica_vmxpi_ros2/VmxSystemHardware</plugin>
           <param name="can_id">${hardware_cfg['can_id']}</param>

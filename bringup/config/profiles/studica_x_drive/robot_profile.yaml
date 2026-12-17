@@ -1,0 +1,84 @@
+# Gazebo / mock only. CAD dimensions in metres, no hardware calibration.
+simulation_only: true
+xacro:
+  # Nominal masses from the classroom omni model.
+  robot_mass: 11.2
+  base_mass: 10.0
+  base_width: 0.338
+  base_length: 0.340
+  base_height: 0.159
+  # Shaft centre ~34 mm above the bottom of the frame, 50 mm above ground.
+  ground_clearance: 0.016
+  wheelbase: 0.260
+  wheel_track: 0.260
+  overall_length: 0.360
+  overall_width: 0.360
+  use_chassis_mesh: true
+  chassis_mesh: package://studica_vmxpi_ros2/description/meshes/frames/studica_x_drive_frame.dae
+  chassis_mesh_scale: 1.0
+  # This DAE's origin is on the bottom plane, chassis_link is at mid-height.
+  chassis_mesh_offset_z: -0.0795
+  wheel_mass: 0.3
+  wheel_len: 0.040
+  caster_wheel_mass: 0.1
+  caster_wheel_radius: 0.05
+  # Virtual sensor mounts relative to chassis_link. No measured extrinsics.
+  laser_pos_x: 0.0
+  laser_pos_y: 0.0
+  laser_pos_z: 0.0545
+  laser_roll: 0.0
+  laser_pitch: 0.0
+  laser_yaw: 0.0
+  laser_frame_z: 0.03
+  cam_pos_x: 0.160
+  cam_pos_y: 0.0
+  cam_pos_z: -0.013
+  cam_roll: 0.0
+  cam_pitch: 0.0
+  cam_yaw: 0.0
+  imu_pos_x: 0.0
+  imu_pos_y: 0.0
+  imu_pos_z: 0.0
+  imu_roll: 0.0
+  imu_pitch: 0.0
+  imu_yaw: 0.0
+
+drive:
+  wheel_layout: omni
+  controller_name: omni_base_controller
+  controller_type: mecanum_drive_controller/MecanumDriveController
+  wheel_radius_m: 0.050
+
+# Required schema placeholders from worldskills_amr_omni. No wiring is assigned.
+hardware:
+  can_id: 42
+  motor_freq: 15600
+  ticks_per_rotation: 1464
+  speed_scale: 0.40
+  max_wheel_angular_velocity_rad_s: 20.0
+  control_mode: open_loop
+  safety_gate:
+    # Fail-closed placeholder pending physical FlexDIO wiring inspection.
+    estop_ok_dio_channel: -1
+    start_button_dio_channel: -1
+    reset_button_dio_channel: -1
+    stop_ok_dio_channel: -1
+    start_led_dio_channel: -1
+    stop_led_dio_channel: -1
+    button_debounce_ms: 100
+    safe_release_ms: 500
+
+  left_front_motor: 2
+  left_rear_motor: 3
+  right_front_motor: 0
+  right_rear_motor: 1
+
+  invert_left_front_motor: false
+  invert_left_rear_motor: false
+  invert_right_front_motor: true
+  invert_right_rear_motor: true
+
+  invert_left_front_encoder: false
+  invert_left_rear_encoder: false
+  invert_right_front_encoder: false
+  invert_right_rear_encoder: false
