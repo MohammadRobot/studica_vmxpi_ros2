@@ -24,11 +24,30 @@ LAUNCH_DIR = ROOT / "bringup" / "launch"
 if str(LAUNCH_DIR) not in sys.path:
     sys.path.insert(0, str(LAUNCH_DIR))
 
+from _launch_gz import _maybe_include_gz_sim  # noqa: E402
 from _launch_helpers import _profile_assets, _profile_camera_tf_base_link  # noqa: E402
 from profile_validation import validate_profile_files  # noqa: E402
 
 
 class BeginnerLaunchContractTest(unittest.TestCase):
+
+    def test_gazebo_iteration_limit_is_opt_in_and_headless_only(self):
+        context = LaunchContext()
+        context.launch_configurations.update(
+            use_gz_sim="true", world="test.sdf", gz_version="8", gz_headless="true", gz_iterations="0"
+        )
+        with patch("_launch_gz.get_package_share_directory", return_value=str(ROOT)):
+            args = dict(_maybe_include_gz_sim(context)[0].launch_arguments)
+            self.assertEqual(args["gz_args"], "-s -r test.sdf")
+            self.assertNotIn("on_exit_shutdown", args)
+            context.launch_configurations["gz_iterations"] = "3000"
+            args = dict(_maybe_include_gz_sim(context)[0].launch_arguments)
+            self.assertEqual(args["gz_args"], "-s -r --iterations 3000 test.sdf")
+            self.assertEqual(args["on_exit_shutdown"], "true")
+            for headless, limit in (("false", "3000"), ("true", "-1"), ("true", "1 --verbose")):
+                context.launch_configurations.update(gz_headless=headless, gz_iterations=limit)
+                with self.assertRaises(ValueError):
+                    _maybe_include_gz_sim(context)
 
     def test_studica_x_drive_gazebo_geometry_and_controller(self):
         with patch("_launch_helpers.get_package_share_directory", return_value=str(ROOT / "bringup")), patch(

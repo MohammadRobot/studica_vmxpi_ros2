@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Release Gazebo subscriptions and ROS bridge handles before shutting down
+  the Humble simulation context. Verify both X-drive bridges exit cleanly.
 - Reserve two supervisor timer periods for application command loss in
   simulation. Add isolated X-drive motion and stop checks to Harmonic CI.
 - Report a lifecycle error when Titan deactivation cannot confirm both

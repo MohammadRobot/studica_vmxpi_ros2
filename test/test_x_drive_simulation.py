@@ -44,6 +44,7 @@ def installed_inputs():
     share = prefix / 'share/studica_vmxpi_ros2'
     source = Path(__file__).resolve().parents[1]
     files = [prefix / 'lib/studica_vmxpi_ros2/safety_supervisor_node',
+             prefix / 'lib/studica_vmxpi_ros2/simulation_bridge',
              Path(get_package_prefix('gz_ros2_control')) / 'lib/libgz_ros2_control-system.so']
     for filename in ('robot_profile.yaml', 'robot_controllers.yaml'):
         relative = Path('config/profiles/studica_x_drive') / filename
@@ -227,8 +228,9 @@ def main():
     launch = ['ros2', 'launch', 'studica_vmxpi_ros2', 'bringup.launch.py', 'mode:=gz_sim',
               'robot_profile:=studica_x_drive', 'world:=diff_drive', 'gui:=false', 'gz_headless:=true',
               'use_joystick:=false', 'use_monitoring:=false', 'use_lidar:=true', 'sim_enable_camera:=false',
-              'use_ground_truth_odom_tf:=false', 'sim_lidar_visualize:=false']
-    bridge = ['ros2', 'run', 'ros_gz_bridge', 'parameter_bridge', TRUTH + '@nav_msgs/msg/Odometry[gz.msgs.Odometry',
+              'use_ground_truth_odom_tf:=false', 'sim_lidar_visualize:=false', 'gz_iterations:=3000']
+    bridge = [str(Path(get_package_prefix('studica_vmxpi_ros2')) / 'lib/studica_vmxpi_ros2/simulation_bridge'),
+              TRUTH + '@nav_msgs/msg/Odometry[gz.msgs.Odometry',
               '--ros-args', '-r', '__node:=x_drive_truth']
     processes = []
     rclpy.init()
@@ -250,11 +252,11 @@ def main():
         probe.spin(0.3)
         require(probe.data['/robot/state'][-1][1].data == 'READY_DISARMED', 'disarm failed')
         require(all(p.poll() is None for p in processes), 'early process exit')
-        # Let Gazebo unwind the controllers before ROS launch shuts down its children.
-        subprocess.run(['gz', 'service', '-s', '/server_control', '--reqtype', 'gz.msgs.ServerControl',
-                        '--reptype', 'gz.msgs.Boolean', '--timeout', '3000', '--req', 'stop: true'],
-                       check=True, timeout=6)
-        processes[0].wait(timeout=12)
+        # Finish on the simulation thread. Harmonic's asynchronous /server_control
+        # stop can race destruction of the runner's stop event handlers.
+        probe.spin(45, until=lambda: processes[0].poll() is not None)
+        report['final_clock_sec'] = probe.data['/clock'][-1][1].clock.sec
+        require(report['final_clock_sec'] >= 29, 'early exit before the 30 s world finished')
         report['passed'] = not any(row['errors'] for row in report['phases'])
     finally:
         report['counts'] = probe.counts()
@@ -264,10 +266,15 @@ def main():
             stop_process(process)
         report['returncodes'] = [p.returncode for p in processes]
         log = (OUTPUT / 'launch.log').read_text(errors='replace')
-        report['clean_exit'] = (report['returncodes'] == [0, 0] and
+        report['bridge_shutdown'] = {
+            name: f'Simulation bridge shutdown complete: {name}' in log
+            for name in ('ros_gz_bridge', 'x_drive_truth')
+        }
+        report['clean_exit'] = (report['returncodes'] == [0, 0] and all(report['bridge_shutdown'].values()) and
                                 not any(text in log for text in ('process has died', 'escalating to SIG', 'Aborted')))
         report['passed'] &= report['clean_exit']
         (OUTPUT / 'result.json').write_text(json.dumps(report, indent=2) + '\n')
+    require(report['clean_exit'], 'unclean simulator or bridge shutdown, see launch.log and result.json')
     require(report['passed'], 'see phase failures in result.json')
 
 

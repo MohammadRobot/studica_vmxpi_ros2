@@ -1,4 +1,5 @@
 # Gazebo Harmonic packages used only by the simulation development mode.
 gz-harmonic
+libgz-transport13-core-dev
 ros-humble-ros-gzharmonic
 ros-humble-ros-gzharmonic-bridge

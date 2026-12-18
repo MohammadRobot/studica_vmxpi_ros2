@@ -11,6 +11,13 @@ prefix="$(realpath "${STUDICA_SIM_INSTALL:-$ws/install}")"
 output="$(realpath -m "$1")"
 [[ -r "$prefix/local_setup.bash" ]]
 mkdir -m 700 "$output"
+# Make shutdown failures visible in CI even when the launch parent exited zero.
+show_failure() {
+  local status=$?
+  tail -n 25 "$output/launch.log" "$output/console.log" >&2 || true
+  exit "$status"
+}
+trap show_failure ERR
 # Keep the workspace read-only. The inner process sees a minimal /dev, a
 # private PID namespace and no host X11, DDS shared memory or network.
 # shellcheck disable=SC2016

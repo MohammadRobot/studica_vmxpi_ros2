@@ -216,6 +216,7 @@ def generate_launch_description():
             "false",
             "Run Gazebo Sim server only (no Gazebo GUI client).",
         ),
+        _declare_arg("gz_iterations", "0", "Headless Gazebo step limit. Zero runs continuously."),
         _declare_arg(
             "gz_ip",
             os.environ.get("GZ_IP") or "127.0.0.1",

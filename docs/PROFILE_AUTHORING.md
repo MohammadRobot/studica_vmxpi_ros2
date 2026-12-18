@@ -74,7 +74,18 @@ It drives forward, reverse, left, right and both yaw directions. Each phase
 ends in silence with the publisher still connected. The report compares
 wheel-derived odometry with independent Gazebo pose data and records the
 time from the last send to zero supervisor output and stopped feedback.
+The clock/scan bridge and independent ground-truth bridge must both
+confirm shutdown. A child process crash fails the run even when the
+launch parent returns zero.
 Inspect `result.json`, `console.log` and `launch.log` in the output directory.
+
+Rebuild `studica_vmxpi_ros2` after installing the
+[simulation dependencies](../dependencies/apt/simulation-harmonic.txt).
+The PC build uses the Humble `ros_gz_bridge` library and Gazebo Transport 13
+to build `simulation_bridge`. The production install excludes that executable.
+The fixture sets `gz_headless:=true gz_iterations:=3000` for the 100 Hz
+world. This lets the server finish its own run loop after disarm. The
+default `gz_iterations:=0` leaves classroom sessions continuous.
 
 ### Directory layout
 

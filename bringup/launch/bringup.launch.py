@@ -202,6 +202,7 @@ def _runtime_actions(context, *args, **kwargs):
         "world": world,
         "world_name": world_name,
         "gz_headless": gz_headless,
+        "gz_iterations": LaunchConfiguration("gz_iterations"),
         "spawn_x": spawn_x,
         "spawn_y": spawn_y,
         "spawn_z": spawn_z,
@@ -364,6 +365,7 @@ def generate_launch_description():
                 "false",
                 "Run Gazebo Sim server only (no Gazebo GUI client).",
             ),
+            _declare_arg("gz_iterations", "0", "Headless Gazebo step limit. Zero runs continuously."),
             _declare_arg(
                 "spawn_x",
                 "",

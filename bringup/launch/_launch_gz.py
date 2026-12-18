@@ -58,7 +58,11 @@ def _maybe_include_gz_sim(context, *args, **kwargs):
 
     gz_version = LaunchConfiguration("gz_version").perform(context).strip() or "8"
     gz_headless = _is_true(LaunchConfiguration("gz_headless").perform(context))
-    gz_args = f"-s -r {world}" if gz_headless else f"-r {world}"
+    iterations = int(LaunchConfiguration("gz_iterations").perform(context))
+    if iterations < 0 or (iterations and not gz_headless):
+        raise ValueError("gz_iterations must be nonnegative and requires gz_headless for a finite run")
+    limit = f" --iterations {iterations}" if iterations else ""
+    gz_args = f"-s -r{limit} {world}" if gz_headless else f"-r {world}"
 
     return [
         IncludeLaunchDescription(
@@ -68,6 +72,7 @@ def _maybe_include_gz_sim(context, *args, **kwargs):
             launch_arguments={
                 "gz_args": gz_args,
                 "gz_version": gz_version,
+                **({"on_exit_shutdown": "true"} if iterations else {}),
             }.items(),
         )
     ]
@@ -167,8 +172,8 @@ def _maybe_add_gz_sim_runtime_nodes(context, *args, **kwargs):
 
     actions.append(
         Node(
-            package="ros_gz_bridge",
-            executable="parameter_bridge",
+            package="studica_vmxpi_ros2",
+            executable="simulation_bridge",
             arguments=bridge_arguments,
             remappings=[("/scan", "/scan_raw")],
             output="screen",

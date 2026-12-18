@@ -15,6 +15,17 @@ See [Ground robot platform roadmap](STUDICA_GROUND_PLATFORM_PLAN.md) for the exp
 
 ## Completed software evidence
 
+### Simulation shutdown, 2026-12-18
+
+- [x] Local changes on `73dc805` with ROS 2 Humble and Gazebo Harmonic
+  8.16.0. Three isolated finite runs passed 18 X-drive motion trials and
+  all six bridge shutdown checks. The maximum observed times were 230.560 ms
+  for supervisor zero, 249.885 ms for wheel feedback and 339.828 ms for
+  chassis feedback. The [shutdown report](validation/bridge-shutdown-2026-12-18.md)
+  records the earlier bridge abort and separate Gazebo stop failure.
+- [ ] The check covers the PC simulation path with Cyclone DDS. Fast DDS
+  teardown and native hardware qualification remain separate.
+
 ### X-drive command loss, 2026-12-18
 
 - [x] Local changes on `880b2eb`. All 18 motion and silence trials passed

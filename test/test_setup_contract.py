@@ -81,6 +81,8 @@ class SetupContractTest(unittest.TestCase):
         self.assertIn("ros-humble-desktop", desktop)
         self.assertIn("ros-humble-nav2-bringup", desktop)
         self.assertIn("gz-harmonic", simulation)
+        self.assertIn("libgz-transport13-core-dev", simulation)
+        self.assertIn("ros-humble-ros-gzharmonic-bridge", simulation)
         self.assertTrue(core.isdisjoint(desktop))
         self.assertTrue(core.isdisjoint(simulation))
         self.assertTrue(desktop.isdisjoint(simulation))

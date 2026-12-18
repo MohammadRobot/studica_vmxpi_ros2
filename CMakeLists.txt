@@ -345,6 +345,20 @@ else()
 endif()
 
 if(NOT STUDICA_PRODUCTION_INSTALL)
+  # The PC simulation overlay provides Humble's Harmonic bridge. Keep Gazebo
+  # optional for the core build and out of the production dependency graph.
+  find_package(gz-transport13 QUIET)
+  if(gz-transport13_FOUND)
+    find_package(ros_gz_bridge QUIET)
+    if(ros_gz_bridge_FOUND)
+      add_executable(simulation_bridge src/simulation_bridge.cpp)
+      target_compile_features(simulation_bridge PRIVATE cxx_std_17)
+      ament_target_dependencies(simulation_bridge PUBLIC rclcpp ros_gz_bridge)
+      target_link_libraries(simulation_bridge PRIVATE gz-transport13::core)
+      install(TARGETS simulation_bridge DESTINATION lib/${PROJECT_NAME})
+    endif()
+  endif()
+
   add_executable(developer_example_cpp src/developer_example.cpp)
   ament_target_dependencies(developer_example_cpp rclcpp geometry_msgs nav_msgs)
   target_compile_features(developer_example_cpp PUBLIC cxx_std_17)
