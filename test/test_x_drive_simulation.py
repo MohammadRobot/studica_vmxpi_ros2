@@ -183,7 +183,7 @@ class Probe:
         measured = [wheel_rates(m) for t, m in samples['/joint_states'] if last - 0.45 < t <= last]
         require(len(measured) >= 5, 'insufficient wheel feedback')
         rates = [statistics.median(wheel) for wheel in zip(*measured)]
-        result = dict(name=name, command=[x, y, yaw], wheel_rad_s=rates)
+        result = {'name': name, 'command': [x, y, yaw], 'wheel_rad_s': rates}
         for key, label in [('/odom', 'odom'), (TRUTH, 'physics')]:
             result[label] = travel(samples[key][0][1], samples[key][-1][1])
         result['supervisor_ms'] = stopped(samples[REFERENCE], lambda m: velocity(m.twist), 1e-9, last)
@@ -217,8 +217,13 @@ def main():
             os.environ.get('GZ_PARTITION', '').startswith('x_drive_') and
             not any(Path('/dev', name).exists() for name in ('input', 'bus', 'serial', 'gpiochip0')),
             'run only via the isolated X-drive wrapper')
-    report = dict(passed=False, domain=os.environ['ROS_DOMAIN_ID'], partition=os.environ['GZ_PARTITION'],
-                  sha256=installed_inputs(), phases=[])
+    report = {
+        'passed': False,
+        'domain': os.environ['ROS_DOMAIN_ID'],
+        'partition': os.environ['GZ_PARTITION'],
+        'sha256': installed_inputs(),
+        'phases': [],
+    }
     launch = ['ros2', 'launch', 'studica_vmxpi_ros2', 'bringup.launch.py', 'mode:=gz_sim',
               'robot_profile:=studica_x_drive', 'world:=diff_drive', 'gui:=false', 'gz_headless:=true',
               'use_joystick:=false', 'use_monitoring:=false', 'use_lidar:=true', 'sim_enable_camera:=false',
