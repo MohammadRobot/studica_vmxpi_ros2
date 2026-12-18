@@ -634,6 +634,7 @@ def native_runtime_inventory(install_prefix: Path, sdk_root: Path) -> dict:
     spec = importlib.util.spec_from_file_location("studica_runtime_inventory", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    module.normalize_rosidl(install_prefix)
     return module.inspect(install_prefix, {
         "ros": Path("/opt/ros/humble/lib"),
         "system": Path("/usr/lib/aarch64-linux-gnu"),

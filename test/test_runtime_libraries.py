@@ -83,3 +83,64 @@ def test_parser_reads_real_host_binary_without_execution():
     # This is the metadata of an existing host ELF, not a target/ARM64 test.
     result = MODULE.dynamic_entries(Path('/usr/bin/true'))
     assert 'libc.so.6' in result['needed']
+
+
+def test_yaml_development_link_requires_both_sonames(tmp_path):
+    install, system, executable, _, _ = fixture(tmp_path)
+    ros = tmp_path / 'ros'
+    runtime = elf(ros / 'libyaml.so')
+    other = elf(system / 'libyaml-0.so.2.0.6')
+    alias = system / 'libyaml.so'
+    alias.symlink_to(other.name)
+    names = {runtime: 'libyaml.so', other: 'libyaml-0.so.2'}
+
+    def read(path):
+        return {'needed': ['libyaml.so'] if path == executable else [],
+                'soname': names.get(path), 'search_paths': []}
+
+    roots = {'system': system, 'ros': ros}
+    result = MODULE.inspect(install, roots, read)
+    assert result['artifacts']['install/lib/pkg/node']['needed'] == {'libyaml.so': 'ros/libyaml.so'}
+    names[other] = 'libyaml.so'
+    with pytest.raises(MODULE.InventoryError, match='ambiguous'):
+        MODULE.inspect(install, roots, read)
+    names[other] = 'libyaml-0.so.2'
+    elf(install / 'lib/libyaml.so')
+    with pytest.raises(MODULE.InventoryError, match='ambiguous'):
+        MODULE.inspect(install, roots, read)
+
+
+@pytest.mark.parametrize('isolated', [True, False])
+def test_rosidl_staging_only_links_matching_generated_code(tmp_path, isolated):
+    import shutil
+    import subprocess
+
+    # Reproduce Humble's pre-install RUNPATH copy without loading either binary.
+    stage = tmp_path / 'stage'
+    prefix = stage / 'example' if isolated else stage
+    name = 'libexample__rosidl_generator_py.so'
+    original = prefix / 'lib' / name
+    duplicate = prefix / 'local/lib/python3.10/dist-packages/example' / name
+    original.parent.mkdir(parents=True)
+    duplicate.parent.mkdir(parents=True)
+    subprocess.run(['cc', '-shared', '-fPIC', '-Wl,-rpath,/tmp/example-build',
+                    '-x', 'c', '-', '-o', str(duplicate)], check=True,
+                   input=b'int example(void) { return 42; }')
+    script = tmp_path / 'install.cmake'
+    script.write_text('file(RPATH_REMOVE FILE "library.so")')
+    # Run the install transform from a controlled scratch directory.
+    scratch = tmp_path / 'library.so'
+    shutil.copyfile(duplicate, scratch)
+    subprocess.run(['cmake', '-P', str(script)], cwd=tmp_path, check=True)
+    scratch.rename(original)
+    before = duplicate.read_bytes()
+    duplicate.write_bytes(before + b'different')
+    with pytest.raises(MODULE.InventoryError, match='conflicting ROSIDL'):
+        MODULE.normalize_rosidl(stage)
+    assert not duplicate.is_symlink()
+    duplicate.write_bytes(before)
+    MODULE.normalize_rosidl(stage)
+    assert duplicate.is_symlink() and duplicate.resolve() == original
+    moved = stage.rename(tmp_path / 'relocated')
+    assert (moved / duplicate.relative_to(stage)).resolve() == moved / original.relative_to(stage)
+    assert MODULE.dynamic_entries(moved / original.relative_to(stage))['search_paths'] == []

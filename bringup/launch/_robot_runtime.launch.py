@@ -42,6 +42,7 @@ from _launch_helpers import (  # noqa: E402
     _declare_arg,
     _expr_is_false,
     _expr_is_true,
+    _hardware_ekf_config,
     _is_true,
     _profile_assets,
     _sanitize_ld_library_path_for_rviz,
@@ -95,6 +96,9 @@ def _set_runtime_controller_file(context, *args, **kwargs):
         SetLaunchConfiguration("runtime_controllers_file", controllers_file),
     ])
     if use_imu_odometry:
+        actions.append(SetLaunchConfiguration(
+            "hardware_ekf_config", _hardware_ekf_config(profile_name, controllers_file)
+        ))
         ekf_rate_hz = min(float(control_rate_hz), MAX_HARDWARE_EKF_RATE_HZ)
         actions.append(SetLaunchConfiguration("hardware_ekf_rate_hz", str(ekf_rate_hz)))
     return actions
@@ -740,13 +744,7 @@ def generate_launch_description():
         name="hardware_odometry_filter",
         output="screen",
         parameters=[
-            PathJoinSubstitution(
-                [
-                    FindPackageShare("studica_vmxpi_ros2"),
-                    "config",
-                    "hardware_imu_odometry.yaml",
-                ]
-            ),
+            LaunchConfiguration("hardware_ekf_config"),
             {
                 "use_sim_time": use_sim_time_param,
                 "frequency": ParameterValue(

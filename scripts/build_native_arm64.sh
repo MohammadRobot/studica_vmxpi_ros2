@@ -21,7 +21,7 @@ source /etc/os-release
 python3 "$source_root/scripts/verify_hardware_checkout.py" --workspace "$workspace"
 source_commit="$(git -C "$source_root" rev-parse HEAD)"
 cd "$workspace"
-for generated in build install log ydlidar-sdk-build vendor native-runtime-libraries.json; do
+for generated in build install log ydlidar-sdk-build vendor native-stage native-runtime-libraries.json; do
   [[ ! -e "$generated" && ! -L "$generated" ]] || {
     echo "Use a fresh workspace: $generated already exists; nothing removed" >&2; exit 2;
   }
@@ -57,6 +57,7 @@ python3 "$source_root/scripts/stage_ydlidar_runtime.py" \
   --license "$workspace/src/YDLidar-SDK/LICENSE.txt"
 python3 "$source_root/scripts/inspect_runtime_libraries.py" \
   --install-prefix "$workspace/install" \
+  --stage-prefix "$workspace/native-stage" \
   --library-root ros=/opt/ros/humble/lib \
   --library-root system=/usr/lib/aarch64-linux-gnu \
   --library-root vmx=/usr/local/lib/vmxpi \

@@ -10,6 +10,14 @@
     <xacro:property name="safety_cfg" value="${hardware_cfg.get('safety_gate', dict())}"/>
     <xacro:property name="wheel_layout_resolved" value="${wheel_layout if wheel_layout in ['diff', 'diff_4wd', 'mecanum', 'omni'] else 'diff'}"/>
 
+    <xacro:if value="${profile.get('hardware_only', False)}">
+      <xacro:unless value="${use_hardware and not use_gz_sim}">
+        ${xacro.fatal('Hardware-only profile requires a physical runtime')}
+      </xacro:unless>
+      <xacro:if value="${hardware_cfg.get('independent_stop_verified') is not True or hardware_cfg.get('wheel_radius_calibrated') is not True}">
+        ${xacro.fatal('Physical X-drive commissioning pending: independent stop and wheel calibration required')}
+      </xacro:if>
+    </xacro:if>
     <ros2_control name="${name}" type="system">
       <xacro:if value="${use_gz_sim}">
         <hardware>

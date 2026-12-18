@@ -14,6 +14,7 @@ The retained variants are:
 | `worldskills_amr_mecanum` | `class_mecanum` | four mecanum wheels | advanced holonomic lesson |
 | `worldskills_amr_omni` | `class_omni` | four omni wheels | advanced holonomic lesson |
 | `studica_x_drive` | — | four 100 mm omni wheels | CAD-based X-drive simulation |
+| `studica_x_drive_hw` | — | four diagonal omni wheels | classroom-01 hardware candidate, commissioning pending |
 | `studica_stack_4wd` | `stack_4wd` | compact four-wheel differential | measured physical robot |
 
 An existing profile folder takes precedence over an alias with the same name.
@@ -56,6 +57,38 @@ sensor poses are estimates for simulation. The optional top-level field
 and offline configuration exports with `environment: hardware`. Use
 `environment: simulation` for offline review of this profile.
 No physical model or calibration is selected in the vendor catalog.
+
+#### Converted classroom-01 hardware
+
+The [physical profile](../bringup/config/profiles/studica_x_drive_hw/robot_profile.yaml)
+and [controller settings](../bringup/config/profiles/studica_x_drive_hw/robot_controllers.yaml)
+are for the converted classroom-01 chassis. Use `studica_x_drive_hw` for
+offline hardware configuration review and `studica_x_drive` for Gazebo.
+The former is a development profile. The production service still selects Stack 4WD.
+
+| Titan channel | Wheel and encoder | Motor inverted | Encoder inverted |
+|---|---|---|---|
+| M0 | Front right | Yes | No |
+| M1 | Rear right | Yes | No |
+| M2 | Front left | No | No |
+| M3 | Rear left | No | No |
+
+The operator confirmed retention of the motors, gearboxes, positions and
+encoder connections. The staged Stack profile supplies the previous signs,
+CAN ID 42 and 1,464 counts per output rotation for both the host and Titan.
+The profile requires MCV2 velocity PID, a 25 Hz default update rate and a
+360 ms controller timeout. The supervisor owns the stamped drive reference.
+The controller uses the diagonal projection of the physical radius. The
+encoder conversion uses the physical radius directly. The X-drive EKF
+retains both forward and lateral encoder velocities.
+
+The 50 mm radius and 260 mm wheel spacing are nominal. Verify loaded wheel
+radius, spacing, sensor poses, motor signs, firmware feedback and the prior
+DIO 8–13 panel mapping against the converted chassis. Both launch and Xacro
+block the shipped candidate. The radius is uncalibrated and DIO8 alone
+does not establish independent motor-power isolation. Follow the
+[native qualification procedure](NATIVE_QUALIFICATION.md) before physical
+testing. Offline export never authorizes motion.
 
 #### Headless X-drive acceptance
 

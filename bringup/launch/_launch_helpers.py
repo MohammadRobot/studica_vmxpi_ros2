@@ -128,7 +128,7 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
     if controller_type == "diff_drive_controller/DiffDriveController":
         controller_params["wheel_radius"] = wheel_radius
     elif controller_type == "mecanum_drive_controller/MecanumDriveController":
-        if use_gz_sim and drive_cfg.get("wheel_layout") == "omni":
+        if drive_cfg.get("wheel_layout") == "omni" and (use_gz_sim or profile_name == "studica_x_drive_hw"):
             # An X-drive wheel rolls at 45 degrees to the chassis axes, so its
             # speed is the chassis velocity projected onto that diagonal.
             wheel_radius *= math.sqrt(2.0)
@@ -191,6 +191,21 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
     with open(controllers_file, "w", encoding="utf-8") as stream:
         yaml.safe_dump(controllers_data, stream, sort_keys=False)
     return profile_file, controllers_file
+
+
+def _hardware_ekf_config(profile_name, controllers_file):
+    """Keep both planar wheel velocities for the holonomic X-drive."""
+    source = os.path.join(get_package_share_directory("studica_vmxpi_ros2"),
+                          "config", "hardware_imu_odometry.yaml")
+    if profile_name != "studica_x_drive_hw":
+        return source
+    with open(source, encoding="utf-8") as stream:
+        config = yaml.safe_load(stream)
+    config["hardware_odometry_filter"]["ros__parameters"]["odom0_config"][7] = True
+    target = os.path.join(os.path.dirname(controllers_file), "x_drive_ekf.yaml")
+    with open(target, "x", encoding="utf-8") as stream:
+        yaml.safe_dump(config, stream)
+    return target
 
 
 def _temporary_launch_directory(prefix: str) -> str:

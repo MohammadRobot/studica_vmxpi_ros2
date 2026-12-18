@@ -6,8 +6,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
+import tempfile
 
 
 class InventoryError(ValueError):
@@ -43,14 +45,66 @@ def dynamic_entries(path):
     if result.returncode:
         raise InventoryError(f'readelf rejected {path.name}: {result.stderr[:200]}')
     entries = {'needed': [], 'search_paths': []}
-    for kind, value in re.findall(r'\((NEEDED|RPATH|RUNPATH)\).*?\[([^\]]*)\]', result.stdout):
-        if kind == 'NEEDED':
+    for kind, value in re.findall(r'\((NEEDED|RPATH|RUNPATH|SONAME)\).*?\[([^\]]*)\]', result.stdout):
+        if kind == 'SONAME':
+            entries['soname'] = value
+        elif kind == 'NEEDED':
             if not value or '/' in value or value in ('.', '..'):
                 raise InventoryError('DT_NEEDED must be a library basename')
             entries['needed'].append(value)
         else:
             entries['search_paths'].append({'kind': kind, 'value': value})
     return entries
+
+
+def normalize_rosidl(staged):
+    """Link verified Humble Python generator copies in a private packaging tree."""
+    staged = Path(staged).resolve(strict=True)
+    for duplicate in staged.rglob('lib*__rosidl_generator_py.so'):
+        package = duplicate.parent.name
+        if (duplicate.is_symlink() or duplicate.parent.parent.name not in ('dist-packages', 'site-packages')
+                or duplicate.name != f'lib{package}__rosidl_generator_py.so'):
+            continue
+        # Humble installs the Python package under [local/]lib/pythonX.Y/.
+        prefix = duplicate.parents[4]
+        if prefix.name == 'local':
+            prefix = prefix.parent
+        canonical = prefix / 'lib' / duplicate.name
+        if (not prefix.is_relative_to(staged) or not canonical.is_file()
+                or canonical.resolve() != canonical or duplicate.resolve() != duplicate):
+            raise InventoryError(f'invalid ROSIDL library pair: {duplicate}')
+        if dynamic_entries(canonical)['search_paths']:
+            raise InventoryError(f'non-relocatable ROSIDL library: {canonical}')
+        # Apply the same CMake install transformation to a disposable copy.
+        # A shared build ID alone cannot establish identical binary content.
+        with tempfile.TemporaryDirectory() as temporary:
+            scratch = Path(temporary)
+            shutil.copyfile(duplicate, scratch / 'copy.so')
+            (scratch / 'strip.cmake').write_text('file(RPATH_REMOVE FILE "copy.so")\n')
+            subprocess.run(['/usr/bin/cmake', '-P', 'strip.cmake'], cwd=scratch,
+                           capture_output=True, check=True, timeout=20)
+            if sha256(scratch / 'copy.so') != sha256(canonical):
+                raise InventoryError(f'conflicting ROSIDL library: {duplicate}')
+        link = duplicate.with_suffix('.so.staging')
+        link.symlink_to(os.path.relpath(canonical, duplicate.parent))
+        link.replace(duplicate)
+
+
+def yaml_runtime(roots, matches, reader):
+    """Distinguish Humble's libyaml.so from Ubuntu's differently named development alias."""
+    if len(matches) != 2 or 'system' not in roots or 'ros' not in roots:
+        return None
+    ros = roots['ros'] / 'libyaml.so'
+    alias = roots['system'] / 'libyaml.so'
+    if not alias.is_symlink() or ros.is_symlink():
+        return None
+    target = alias.resolve(strict=True)
+    if (matches != {ros, target} or target.parent != roots['system']
+            or not target.name.startswith('libyaml-0.so.2.')
+            or reader(ros).get('soname') != 'libyaml.so'
+            or reader(target).get('soname') != 'libyaml-0.so.2'):
+        return None
+    return ros
 
 
 def inspect(install, external_roots, dynamic_reader=dynamic_entries, expected_machine=183):
@@ -99,9 +153,11 @@ def inspect(install, external_roots, dynamic_reader=dynamic_entries, expected_ma
             matches = libraries.get(name, set())
             if not matches:
                 raise InventoryError(f'missing dependency {name} required by {identity}')
-            if len(matches) != 1:
+            dependency = next(iter(matches)) if len(matches) == 1 else None
+            if dependency is None and name == 'libyaml.so':
+                dependency = yaml_runtime(roots, matches, dynamic_reader)
+            if dependency is None:
                 raise InventoryError(f'ambiguous dependency {name} required by {identity}')
-            dependency = next(iter(matches))
             dependencies[name] = identify(dependency)
             pending.append(dependency)
         records[identity] = {'sha256': sha256(path), 'needed': dependencies,
@@ -114,6 +170,7 @@ def inspect(install, external_roots, dynamic_reader=dynamic_entries, expected_ma
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--install-prefix', type=Path, required=True)
+    parser.add_argument('--stage-prefix', type=Path, help='create a fresh relocatable install copy')
     parser.add_argument('--library-root', action='append', default=[], metavar='LABEL=PATH')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
@@ -124,7 +181,13 @@ def main():
             if label in roots:
                 raise InventoryError('duplicate root label')
             roots[label] = path
-        report = inspect(args.install_prefix, roots)
+        install = args.install_prefix.resolve(strict=True)
+        if args.stage_prefix:
+            if args.stage_prefix.resolve().is_relative_to(install):
+                raise InventoryError('staging directory must be outside the install')
+            install = shutil.copytree(install, args.stage_prefix, symlinks=True)
+            normalize_rosidl(install)
+        report = inspect(install, roots)
         with args.output.open('x', encoding='utf-8') as stream:
             json.dump(report, stream, indent=2, sort_keys=True)
             stream.write('\n')

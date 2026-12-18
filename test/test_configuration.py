@@ -102,3 +102,24 @@ def test_handoff_fixtures_match_generator(name):
         device['environment'] = 'simulation'
     expected = json.loads((ROOT / 'contracts/robot-configuration-v1' / (name + '.fixture.json')).read_text())
     assert export(device, calibration)[1] == expected
+
+
+def test_physical_x_drive_export_is_unqualified_and_keeps_titan_mapping():
+    device, calibration = inputs('studica_x_drive_hw')
+    effective, metadata = export(device, calibration)
+    assert metadata['qualification'] == 'unqualified'
+    assert metadata['motion_authorized'] is False
+    assert metadata['drive']['layout'] == 'omni'
+    hw = effective['profile']['hardware']
+    assert hw['can_id'] == 42
+    assert hw['ticks_per_rotation'] == hw['titan_encoder_cpr'] == 1464
+    assert hw['control_mode'] == 'velocity_pid'
+    assert hw['pid'] == {'type': 'mcv2', 'sensitivity': 5, 'require_supported': True}
+    assert hw['wheel_radius_calibrated'] is hw['independent_stop_verified'] is False
+    for slot, channel in [('left_front', 2), ('left_rear', 3), ('right_front', 0), ('right_rear', 1)]:
+        assert hw[slot + '_motor'] == channel
+        assert hw['invert_' + slot + '_motor'] is slot.startswith('right')
+        assert hw['invert_' + slot + '_encoder'] is False
+    device['environment'] = 'simulation'
+    with pytest.raises(ValueError, match='hardware-only'):
+        export(device, calibration)

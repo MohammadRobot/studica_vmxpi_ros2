@@ -77,7 +77,20 @@ AArch64 binaries (including `vmx_control_node`), production install layout, pinn
 source metadata and SDK inventory. It rejects PC stubs. It remains a development
 artifact with `DO_NOT_ACTIVATE` and is not signed or production approved.
 
-The native build now writes `native-runtime-libraries.json`. Native packaging
+The native build makes a fresh `native-stage/` copy and writes
+`native-runtime-libraries.json`. The original colcon install stays intact.
+For Humble ROSIDL Python packages, CMake may copy the generator library
+before removing its build-time search path. Staging removes that path in
+a temporary copy and requires a byte-for-byte match with the installed
+library before replacing the staged duplicate with a relative link.
+A mismatch or a search path on the canonical library fails staging.
+
+When resolving `libyaml.so`, the scanner distinguishes the Humble library
+from Ubuntu's development symlink to `libyaml-0.so.2.x` by checking both
+ELF SONAMEs and paths. The target system and ROS libraries stay untouched.
+A conflicting third provider or an unexpected alias fails the scan.
+Use `--stage-prefix` with a new directory for standalone inspection.
+Native packaging
 independently rescans the staged install and embeds `metadata/runtime-libraries.json`
 with a bound checksum. It records each ELF's content hash, DT_NEEDED dependencies
 and RPATH/RUNPATH strings without executing binaries or loading libraries.

@@ -256,6 +256,12 @@ def validate_profile_files(
     elif simulation_only and use_hardware:
         errors.append(f"{profile_name}: simulation-only profile cannot use hardware")
 
+    hardware_only = profile.get("hardware_only", False)
+    if not isinstance(hardware_only, bool) or (hardware_only and simulation_only):
+        errors.append(f"{profile_name}: invalid hardware_only or conflicting simulation_only")
+    if profile_name == "studica_x_drive_hw" and hardware_only is not True:
+        errors.append(f"{profile_name}: hardware_only must be true")
+
     xacro_cfg = profile.get("xacro")
     hw_cfg = profile.get("hardware")
 
@@ -558,6 +564,15 @@ def validate_profile_files(
         )
 
     control_mode = hw_cfg.get("control_mode", "open_loop")
+    if profile_name == "studica_x_drive_hw":
+        for key in ("wheel_radius_calibrated", "independent_stop_verified"):
+            if type(hw_cfg.get(key)) is not bool:
+                errors.append(f"{profile_name}: hardware.{key} must be explicitly true or false")
+        if (control_mode != "velocity_pid" or not isinstance(hw_cfg.get("pid"), dict)
+                or hw_cfg["pid"].get("require_supported") is not True):
+            errors.append(f"{profile_name}: requires velocity_pid with confirmed MCV2 support")
+        if drive_wheel_layout != "omni":
+            errors.append(f"{profile_name}: requires omni wheel layout")
     if control_mode not in ("open_loop", "velocity_pid"):
         errors.append(
             f"{profile_name}: {profile_path} hardware.control_mode must be "
@@ -708,6 +723,10 @@ def validate_profile_files(
     if isinstance(drive_params, dict) and (
         drive_controller_type == "mecanum_drive_controller/MecanumDriveController"
     ):
+        if profile_name == "studica_x_drive_hw":
+            timeout = drive_params.get("reference_timeout")
+            if not _is_number(timeout) or not 0 < timeout <= 0.36:
+                errors.append(f"{profile_name}: reference_timeout must be in (0, 0.36]")
         if "kinematics.wheels_radius" in drive_params:
             errors.append(
                 f"{profile_name}: {controllers_path} must not define "
@@ -778,6 +797,13 @@ def validate_profile_for_launch(
         check_mesh_file=True,
         use_hardware=use_hardware,
     )
+    if not errors and profile_dir.name == "studica_x_drive_hw":
+        hardware = load_yaml(profile_file)["hardware"]
+        if not use_hardware:
+            errors.append("use studica_x_drive for simulation")
+        for field in ("wheel_radius_calibrated", "independent_stop_verified"):
+            if hardware.get(field) is not True:
+                errors.append(f"physical X-drive commissioning pending: {field}")
     if errors:
         joined_errors = "\n  - ".join(errors)
         raise RuntimeError(

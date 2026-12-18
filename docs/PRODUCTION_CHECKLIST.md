@@ -1,7 +1,7 @@
 # Remaining production checklist
 
-Updated through 2026-12-18. [ROS CI passed on `880b2eb`](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/50250859672)
-before the local X-drive deadline change. The [production handoff](PRODUCTION_HANDOFF.md) records the
+Updated through 2026-12-18. [ROS CI passed on `e4529e9`](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/50292569248)
+before the local physical X-drive changes. The [production handoff](PRODUCTION_HANDOFF.md) records the
 guarded physical spare-card staging, its exact artifact identities and
 the limits of the local and CI evidence. The staged review release remains
 `UNCOMMISSIONED`; native qualification and source-to-runtime parity
@@ -14,6 +14,26 @@ Follow the [ROS 2 Humble engineering baseline](ROS2_DEVELOPER_GUIDE.md#ros-2-hum
 See [Ground robot platform roadmap](STUDICA_GROUND_PLATFORM_PLAN.md) for the expanded catalog, factory startup and networking plan. Detailed model geometry and TF are deferred until per-model work.
 
 ## Completed software evidence
+
+### Converted classroom-01 X-drive, 2026-12-18
+
+- [x] Local changes on `e4529e9` with drivers `c74b1fa` and monitor `e5e8c3f`.
+  Added the [hardware candidate](PROFILE_AUTHORING.md#converted-classroom-01-hardware)
+  from the staged Stack wiring and operator-confirmed retained driveline.
+  The historical profile and controller files matched the factory digest.
+  Protected persistent overrides remain unverified. Offline export, controller
+  projection, lateral odometry and commissioning guard tests passed.
+- [x] All 25 selected Humble CTest suites passed, including 365 platform
+  checks. Six isolated Gazebo motion cases passed with clean bridge exits.
+  The guarded Pi rebuilt the driver, monitor and platform. The [native staging
+  checks](NATIVE_BUILD.md#development-bundle) resolved 106 application and
+  44 controller ELF records including dependencies. Loader listing resolved
+  all 31 staged binaries and libraries. No hardware node or service started.
+  Prior installation checksums and the factory guard remained intact.
+- [ ] Verify loaded radius, geometry, sensor mounts, panel wiring, firmware,
+  encoder signs and independent stop evidence. Keep activation blocked.
+  A development install does not qualify the minimal runtime or replace
+  the remaining full native build, watchdog and recovery checks.
 
 ### Simulation shutdown, 2026-12-18
 

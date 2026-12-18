@@ -73,6 +73,8 @@ def compose(profile_root, device, calibration, validator_path):
     validator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(validator)
     use_hardware = device['environment'] == 'hardware'
+    if profile.get('hardware_only') and not use_hardware:
+        raise ValueError('hardware-only profile cannot be exported for simulation')
     with tempfile.TemporaryDirectory() as temporary:
         effective = Path(temporary) / name
         effective.mkdir()
