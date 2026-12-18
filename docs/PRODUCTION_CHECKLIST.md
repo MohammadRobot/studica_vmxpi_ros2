@@ -1,6 +1,6 @@
 # Remaining production checklist
 
-Updated through 2026-12-17. Latest CI-verified platform source is
+Updated through 2026-12-18. Latest CI-verified platform source recorded here is
 `76c7b85`. The [production handoff](PRODUCTION_HANDOFF.md) records the
 guarded physical spare-card staging, its exact artifact identities and
 the limits of the local and CI evidence. The staged review release remains
@@ -14,6 +14,20 @@ Follow the [ROS 2 Humble engineering baseline](ROS2_DEVELOPER_GUIDE.md#ros-2-hum
 See [Ground robot platform roadmap](STUDICA_GROUND_PLATFORM_PLAN.md) for the expanded catalog, factory startup and networking plan. Detailed model geometry and TF are deferred until per-model work.
 
 ## Completed software evidence
+
+### Titan deactivation and offline profile export, 2026-12-18
+
+- [x] Local changes on `196ab61` with drivers `c74b1fa` and monitor
+  `e5e8c3f`. The Humble PC build and 15 selected CTest suites passed,
+  including the five VMX source checks. The installed offline exporter
+  rejected hardware selection for `studica_x_drive` without creating an
+  output directory. X-drive simulation and Stack hardware proposals passed.
+- [x] Checked VMX C++ syntax with local SDK headers. An isolated C++ fixture
+  exercised the extracted stop and deactivation methods with a fake driver.
+  Failed zero or disable operations returned an error in both control modes.
+- [ ] The PC build excluded the VMX plugin. Native ARM64 lifecycle behavior
+  and physical stopping remain unverified. Independent motor-power stopping
+  and Titan watchdog qualification remain open.
 
 ### Studica X-drive simulation, 2026-12-17
 

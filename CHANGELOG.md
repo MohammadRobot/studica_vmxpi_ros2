@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Report a lifecycle error when Titan deactivation cannot confirm both
+  zero commands and output disable.
+- Reject hardware configuration exports for simulation-only profiles.
+
 - Added named PC robot/simulation sessions with isolated domains, clocks and
   companion credentials/services; retained the managed authenticated API.
 - Made robot identity unique, firewall rules domain-aware, and hardware profile

@@ -741,12 +741,15 @@ def validate_profile_files(
 
 def validate_profile_directory(
     profile_dir: Path | str,
+    *,
+    use_hardware: bool = False,
 ) -> tuple[list[str], str, str, str]:
     path = Path(profile_dir)
     return validate_profile_files(
         profile_name=path.name,
         profile_file=path / "robot_profile.yaml",
         controllers_file=path / "robot_controllers.yaml",
+        use_hardware=use_hardware,
     )
 
 

@@ -1159,7 +1159,6 @@ bool VmxSystemHardware::establish_safe_stop(const char * context) noexcept
         titan_output_enabled_ = false;
       }
       safe = stopped && disabled;
-      safe_stop_confirmed_ = safe;
       if (!safe) {
         RCLCPP_ERROR(
           get_logger(), "%s: failed to %s the Titan.", context,
@@ -1169,7 +1168,6 @@ bool VmxSystemHardware::establish_safe_stop(const char * context) noexcept
       // Nothing was ever enabled without a driver.
       titan_output_enabled_ = false;
       safe = true;
-      safe_stop_confirmed_ = true;
     }
     if (start_led_output_) {
       start_led_output_->Set(false);
@@ -1183,6 +1181,7 @@ bool VmxSystemHardware::establish_safe_stop(const char * context) noexcept
   } catch (...) {
     safe = false;
   }
+  safe_stop_confirmed_ = safe;
   return safe;
 }
 
@@ -1190,9 +1189,12 @@ hardware_interface::CallbackReturn VmxSystemHardware::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
   if (!titan_driver_) {
-    RCLCPP_WARN(get_logger(), "Titan driver is not initialized in on_deactivate, nothing to disable.");
+    RCLCPP_ERROR(get_logger(), "Cannot confirm deactivation without a Titan driver.");
+    return hardware_interface::CallbackReturn::ERROR;
   }
-  establish_safe_stop("on_deactivate");
+  if (!establish_safe_stop("on_deactivate")) {
+    return hardware_interface::CallbackReturn::ERROR;
+  }
 
   RCLCPP_INFO(get_logger(), "Titan Successfully deactivated!");
 

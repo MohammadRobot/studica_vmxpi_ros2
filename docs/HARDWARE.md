@@ -164,7 +164,10 @@ successful hardware `shutdown`, and
 `Managed VMX shutdown completed before HAL resource destruction` before the
 VMX RemoteServer and pigpio close. Treat any DIO/CAN error, failed zero/disable
 write, signal-handler stack trace, process abort, or SIGTERM escalation as a
-failed hardware gate. The plugin also stops and disables the Titan in
+failed hardware gate. Deactivation returns a lifecycle error if the Titan
+driver is missing or either the zero or disable operation fails. A successful
+retry during error handling does not erase the original failure.
+The plugin also stops and disables the Titan in
 `on_error` (any failed lifecycle transition) and in its destructor if no
 orderly stop was confirmed; a `failed to zero` or `failed to disable` error from
 either path also fails the gate.

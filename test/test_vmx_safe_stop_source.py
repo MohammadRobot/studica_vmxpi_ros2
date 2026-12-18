@@ -40,6 +40,18 @@ def test_safe_stop_zeroes_motors_before_disabling():
     assert 'titan_output_enabled_ = false' in body
 
 
+def test_deactivation_requires_successful_zero_and_disable():
+    stop = _body('bool VmxSystemHardware::establish_safe_stop(')
+    assert 'safe = stopped && disabled;' in stop
+    body = _body('VmxSystemHardware::on_deactivate(')
+    guard = re.search(
+        r'if\s*\(!establish_safe_stop\("on_deactivate"\)\)\s*\{\s*'
+        r'return hardware_interface::CallbackReturn::ERROR;\s*\}', body)
+    assert guard
+    assert guard.end() < body.index('Titan Successfully deactivated!')
+    assert guard.end() < body.index('CallbackReturn::SUCCESS')
+
+
 def test_failed_shutdown_or_error_is_not_reported_as_success():
     assert 'CallbackReturn::ERROR' in _body('VmxSystemHardware::on_shutdown(')
     error_body = _body('VmxSystemHardware::on_error(')

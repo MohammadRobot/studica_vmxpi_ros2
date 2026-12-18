@@ -72,12 +72,14 @@ def compose(profile_root, device, calibration, validator_path):
     spec = importlib.util.spec_from_file_location('studica_profile_validation', validator_path)
     validator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(validator)
+    use_hardware = device['environment'] == 'hardware'
     with tempfile.TemporaryDirectory() as temporary:
         effective = Path(temporary) / name
         effective.mkdir()
         (effective / 'robot_profile.yaml').write_text(yaml.safe_dump(profile))
         (effective / 'robot_controllers.yaml').write_text(yaml.safe_dump(controllers))
-        errors, controller, controller_type, layout = validator.validate_profile_directory(effective)
+        errors, controller, controller_type, layout = validator.validate_profile_directory(
+            effective, use_hardware=use_hardware)
         if errors:
             raise ValueError('\n'.join(errors))
         if corrections and controller_type != 'diff_drive_controller/DiffDriveController':
@@ -85,7 +87,7 @@ def compose(profile_root, device, calibration, validator_path):
         parameters = controllers[controller]['ros__parameters']
         parameters.update(corrections)
         (effective / 'robot_controllers.yaml').write_text(yaml.safe_dump(controllers))
-        errors, _, _, _ = validator.validate_profile_directory(effective)
+        errors, _, _, _ = validator.validate_profile_directory(effective, use_hardware=use_hardware)
         if errors:
             raise ValueError('\n'.join(errors))
     if layout in ('diff', 'diff_4wd'):

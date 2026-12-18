@@ -37,6 +37,19 @@ def test_profiles(profile, count):
     assert result['software']['runtime_revision'] is None
 
 
+def test_simulation_only_profile_cannot_be_exported_for_hardware():
+    device, calibration = inputs('studica_x_drive')
+    device['environment'] = 'hardware'
+    with pytest.raises(ValueError, match='simulation-only profile cannot use hardware'):
+        export(device, calibration)
+
+    device['environment'] = 'simulation'
+    _, result = export(device, calibration)
+    assert result['environment'] == 'simulation'
+    assert result['profile_id'] == 'studica_x_drive'
+    assert result['motion_authorized'] is False
+
+
 def test_digest_stability_and_sensitivity():
     device, calibration = inputs()
     _, original = export(device, calibration)

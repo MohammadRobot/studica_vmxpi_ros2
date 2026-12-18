@@ -52,7 +52,9 @@ The profile uses the [Studica X-drive frame](../description/meshes/frames/README
 and the existing omni controller with a 0.26 m projection sum. The simulator
 projects the 0.05 m wheel radius onto the diagonal drive axes. The mass and
 sensor poses are estimates for simulation. The optional top-level field
-`simulation_only: true` rejects hardware bringup and hardware Xacro expansion.
+`simulation_only: true` rejects hardware bringup, hardware Xacro expansion
+and offline configuration exports with `environment: hardware`. Use
+`environment: simulation` for offline review of this profile.
 No physical model or calibration is selected in the vendor catalog.
 
 ### Directory layout
