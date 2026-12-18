@@ -57,6 +57,25 @@ and offline configuration exports with `environment: hardware`. Use
 `environment: simulation` for offline review of this profile.
 No physical model or calibration is selected in the vendor catalog.
 
+#### Headless X-drive acceptance
+
+After building the Humble/Harmonic simulation workspace, run the following
+from its root. This Linux fixture requires `bubblewrap`, `iproute2` and
+unprivileged user namespaces. Use a new output directory for each run.
+
+```bash
+./src/studica_vmxpi_ros2/scripts/run_x_drive_acceptance.sh "log/x-drive-$(date +%s)"
+```
+
+The wrapper isolates the simulator on loopback with a private device tree,
+ROS domain and Gazebo partition. The test checks disarmed startup, active
+controllers, telemetry and command ownership before software arming in Gazebo.
+It drives forward, reverse, left, right and both yaw directions. Each phase
+ends in silence with the publisher still connected. The report compares
+wheel-derived odometry with independent Gazebo pose data and records the
+time from the last send to zero supervisor output and stopped feedback.
+Inspect `result.json`, `console.log` and `launch.log` in the output directory.
+
 ### Directory layout
 
 Each directory below `bringup/config/profiles/<PROFILE>/` contains:

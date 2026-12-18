@@ -1,7 +1,7 @@
 # Remaining production checklist
 
-Updated through 2026-12-18. Latest CI-verified platform source recorded here is
-`76c7b85`. The [production handoff](PRODUCTION_HANDOFF.md) records the
+Updated through 2026-12-18. [ROS CI passed on `880b2eb`](https://github.com/MohammadRobot/studica_vmxpi_ros2/actions/runs/50250859672)
+before the local X-drive deadline change. The [production handoff](PRODUCTION_HANDOFF.md) records the
 guarded physical spare-card staging, its exact artifact identities and
 the limits of the local and CI evidence. The staged review release remains
 `UNCOMMISSIONED`; native qualification and source-to-runtime parity
@@ -14,6 +14,14 @@ Follow the [ROS 2 Humble engineering baseline](ROS2_DEVELOPER_GUIDE.md#ros-2-hum
 See [Ground robot platform roadmap](STUDICA_GROUND_PLATFORM_PLAN.md) for the expanded catalog, factory startup and networking plan. Detailed model geometry and TF are deferred until per-model work.
 
 ## Completed software evidence
+
+### X-drive command loss, 2026-12-18
+
+- [x] Local changes on `880b2eb`. All 18 motion and silence trials passed
+  across three fresh Cyclone DDS sessions. The worst supervisor zero took
+  231.404 ms. All four wheels stopped within 251.406 ms and the simulated
+  chassis within 340.502 ms. See the [acceptance report](validation/x-drive-2026-12-18.md).
+- [ ] Fast DDS teardown, native timing and physical motion remain unverified.
 
 ### Titan deactivation and offline profile export, 2026-12-18
 
@@ -36,7 +44,7 @@ See [Ground robot platform roadmap](STUDICA_GROUND_PLATFORM_PLAN.md) for the exp
   100 mm omni wheel joints, projected radius and simulation-only guard.
   The isolated stationary run produced joint states, odometry, IMU, laser
   scans, TF and simulation clock data. Three controllers reported active.
-- [ ] Motion signs, stop timing and physical measurements remain unverified.
+- [ ] The stationary run did not cover motion, stop timing or physical measurements.
   One Fast DDS teardown crashed during participant removal. The local
   preview exited cleanly via Ctrl+Q with the Cyclone DDS simulation config.
   In timed runs, interrupting the launch process required SIGTERM for Gazebo.

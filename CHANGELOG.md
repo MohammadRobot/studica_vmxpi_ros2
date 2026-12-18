@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reserve two supervisor timer periods for application command loss in
+  simulation. Add isolated X-drive motion and stop checks to Harmonic CI.
 - Report a lifecycle error when Titan deactivation cannot confirm both
   zero commands and output disable.
 - Reject hardware configuration exports for simulation-only profiles.

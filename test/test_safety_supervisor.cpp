@@ -18,7 +18,7 @@ const std::vector<std::string> kHardwareSafetyNames = {
   "start_led_on", "stop_led_on"};
 }  // namespace
 
-TEST(SafetyDeadline, HardwareApplicationReservesTimeBeforeDeadline)
+TEST(SafetyDeadline, ApplicationReservesTimeBeforeDeadline)
 {
   EXPECT_DOUBLE_EQ(safety::application_freshness_limit(0.25, 50.0), 0.21);
   EXPECT_DOUBLE_EQ(safety::application_freshness_limit(0.15, 50.0), 0.15);

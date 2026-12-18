@@ -56,9 +56,14 @@ A command reaches the controller only when all of these are true:
 
 - robot state is `ARMED`;
 - exactly one DDS publisher exists on the selected command topic;
-- a command arrived within the 250 ms monotonic receive deadline;
+- a command arrived within the effective monotonic freshness window;
 - all six `Twist` values are finite;
 - `linear.z`, `angular.x`, and `angular.y` are zero.
+
+For application input in simulation and hardware, the supervisor reserves
+two timer periods within the 250 ms deadline for sampling and publishing zero.
+At the default 50 Hz the cutoff is 210 ms. A shorter configured timeout still
+wins. Only hardware latches a stale application command as a fault.
 
 The default supervisor ceilings are `0.5 m/s` for planar linear speed and
 `1.5 rad/s` for yaw rate. Accepted commands are acceleration-limited to
