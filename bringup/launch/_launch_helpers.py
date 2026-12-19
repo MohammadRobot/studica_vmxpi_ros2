@@ -17,6 +17,14 @@ from profile_validation import launch_profile_directory
 from studica_robot_platform.profile_names import canonical_profile_name
 
 
+_NAMESPACE_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9_]*(/[A-Za-z][A-Za-z0-9_]*)*")
+# Controller and EKF parameters that name a TF frame. With a robot namespace
+# they get the same prefix as robot_state_publisher's frame_prefix.
+_FRAME_PARAMETERS = (
+    "base_frame_id", "odom_frame_id", "frame_id",
+    "map_frame", "odom_frame", "base_link_frame", "world_frame",
+)
+
 _TRUE_VALUES_EXPR = "['true','1','yes','on']"
 _FALSE_VALUES_EXPR = "['false','0','no','off']"
 
@@ -96,7 +104,65 @@ def _sanitize_ld_library_path_for_rviz() -> str:
     return ":".join(filtered_entries)
 
 
-def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None, *, use_gz_sim=False):
+def normalize_namespace(value: str) -> str:
+    """
+    Return a robot namespace without leading/trailing '/', or '' for none.
+
+    Standard ROS 2 names: letters, digits and '_', each segment starting with a
+    letter, for example robot1 or class_a/robot1.
+    """
+    namespace = str(value or "").strip().strip("/")
+    if namespace and not _NAMESPACE_PATTERN.fullmatch(namespace):
+        raise ValueError(
+            f"Invalid namespace '{value}'. Use letters, digits and '_' "
+            "(each part starting with a letter), for example robot1."
+        )
+    return namespace
+
+
+def frame_prefix_for(namespace: str) -> str:
+    """TF frame prefix matching a robot namespace: 'robot1/' or ''."""
+    namespace = normalize_namespace(namespace)
+    return f"{namespace}/" if namespace else ""
+
+
+def namespace_parameter_file(data: dict, namespace: str) -> dict:
+    """
+    Scope a ROS 2 parameter file to one robot namespace.
+
+    Node keys become fully qualified (/robot1/controller_manager) and every
+    TF frame parameter gets the robot's frame prefix. With no namespace the
+    data is returned unchanged.
+    """
+    namespace = normalize_namespace(namespace)
+    if not namespace:
+        return data
+    prefix = frame_prefix_for(namespace)
+    scoped = {}
+    for key, node in data.items():
+        node_name = str(key).strip("/").split("/")[-1]
+        if isinstance(node, dict) and isinstance(node.get("ros__parameters"), dict):
+            parameters = node["ros__parameters"]
+            for name in _FRAME_PARAMETERS:
+                value = parameters.get(name)
+                if isinstance(value, str) and value and not value.startswith(prefix):
+                    parameters[name] = prefix + value.lstrip("/")
+            for name, value in parameters.items():
+                # robot_localization input topics (odom0, imu0, ...) must be
+                # relative so they resolve inside the robot namespace.
+                if (re.fullmatch(r"(odom|imu|twist|pose)[0-9]+", str(name))
+                        and isinstance(value, str)):
+                    parameters[name] = value.lstrip("/")
+            if "odom_frame_id" in parameters or "base_frame_id" in parameters:
+                # Newer drive controllers can also prefix frames with their own
+                # namespace. The prefix is applied here, once, for every version.
+                parameters["tf_frame_prefix_enable"] = False
+        scoped[f"/{namespace}/{node_name}"] = node
+    return scoped
+
+
+def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None, *,
+                    use_gz_sim=False, namespace=""):
     """Materialize controller parameters with runtime control/TF overrides."""
     pkg_share = get_package_share_directory("studica_vmxpi_ros2")
     profile_dir = launch_profile_directory(pkg_share, profile_name)
@@ -178,6 +244,10 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
         if "publish_rate" in controller_params:
             controller_params["publish_rate"] = float(rate)
 
+    namespace = normalize_namespace(namespace)
+    controllers_data = namespace_parameter_file(controllers_data, namespace)
+    namespace_suffix = "_" + namespace.replace("/", "_") if namespace else ""
+
     safe_profile_name = re.sub(r"[^A-Za-z0-9_-]", "_", profile_name)
     # Hardware launch runs as root while builds and tests run as the normal
     # account. A shared predictable /tmp directory lets the first user block
@@ -186,23 +256,27 @@ def _profile_assets(profile_name: str, control_rate_hz=None, enable_odom_tf=None
     runtime_dir = _temporary_launch_directory(prefix=f"studica_vmxpi_ros2_{os.getpid()}_")
     controllers_file = os.path.join(
         runtime_dir,
-        f"controllers_{safe_profile_name}{rate_suffix}{tf_suffix}.yaml",
+        f"controllers_{safe_profile_name}{rate_suffix}{tf_suffix}{namespace_suffix}.yaml",
     )
     with open(controllers_file, "w", encoding="utf-8") as stream:
         yaml.safe_dump(controllers_data, stream, sort_keys=False)
     return profile_file, controllers_file
 
 
-def _hardware_ekf_config(profile_name, controllers_file):
+def _hardware_ekf_config(profile_name, controllers_file, namespace=""):
     """Keep both planar wheel velocities for the holonomic X-drive."""
     source = os.path.join(get_package_share_directory("studica_vmxpi_ros2"),
                           "config", "hardware_imu_odometry.yaml")
-    if profile_name != "studica_x_drive_hw":
+    namespace = normalize_namespace(namespace)
+    if profile_name != "studica_x_drive_hw" and not namespace:
         return source
     with open(source, encoding="utf-8") as stream:
         config = yaml.safe_load(stream)
-    config["hardware_odometry_filter"]["ros__parameters"]["odom0_config"][7] = True
-    target = os.path.join(os.path.dirname(controllers_file), "x_drive_ekf.yaml")
+    if profile_name == "studica_x_drive_hw":
+        config["hardware_odometry_filter"]["ros__parameters"]["odom0_config"][7] = True
+    config = namespace_parameter_file(config, namespace)
+    target = os.path.join(os.path.dirname(controllers_file), "hardware_ekf.yaml"
+                          if namespace else "x_drive_ekf.yaml")
     with open(target, "x", encoding="utf-8") as stream:
         yaml.safe_dump(config, stream)
     return target

@@ -6,10 +6,10 @@ from launch import LaunchDescription
 import sys
 from pathlib import Path
 
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, GroupAction
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration, PythonExpression
-from launch_ros.actions import Node
+from launch_ros.actions import Node, PushRosNamespace
 
 _THIS_DIR = Path(__file__).resolve().parent
 if str(_THIS_DIR) not in sys.path:
@@ -102,13 +102,21 @@ def generate_launch_description():
             description="Raw /joy deadman index; must match the joystick teleop mapping.",
         ),
         DeclareLaunchArgument(
+            "namespace",
+            default_value="",
+            description=(
+                "Optional robot namespace, for example robot1. Empty keeps plain topic "
+                "names; with one ROS_DOMAIN_ID per robot no namespace is needed."
+            ),
+        ),
+        DeclareLaunchArgument(
             "hardware_control_rate_hz",
             default_value="25",
             description="ros2_control update and odometry publication rate in hardware mode.",
         ),
         DeclareLaunchArgument(
             "safety_input_cmd_vel_topic",
-            default_value="/cmd_vel",
+            default_value="cmd_vel",
             description="Application command input to the hardware safety supervisor.",
         ),
         DeclareLaunchArgument(
@@ -133,6 +141,7 @@ def generate_launch_description():
         "bringup.launch.py",
         {
             "mode": "hardware",
+            "namespace": LaunchConfiguration("namespace"),
             "robot_profile": robot_profile,
             "gui": "false",
             "use_lidar": use_lidar,
@@ -185,6 +194,9 @@ def generate_launch_description():
         },
     )
 
+    namespace = LaunchConfiguration("namespace")
+    has_namespace = PythonExpression(["'", namespace, "'.strip('/') != ''"])
+    frame_prefix = ["('", namespace, "'.strip('/') + '/' if '", namespace, "'.strip('/') else '')"]
     point_cloud_filter = Node(
         package="studica_vmxpi_ros2",
         executable="point_cloud_filter.py",
@@ -193,9 +205,9 @@ def generate_launch_description():
         parameters=[
             {
                 "use_sim_time": False,
-                "input_topic": "/camera/depth/points",
-                "output_topic": "/camera/depth/points_filtered",
-                "target_frame": "base_link",
+                "input_topic": "camera/depth/points",
+                "output_topic": "camera/depth/points_filtered",
+                "target_frame": PythonExpression(frame_prefix + [" + 'base_link'"]),
                 "stride": 2,
                 "min_height_m": 0.06,
                 "max_height_m": 1.50,
@@ -221,4 +233,9 @@ def generate_launch_description():
         ),
     )
 
-    return LaunchDescription(arguments + [robot, point_cloud_filter])
+    point_cloud = GroupAction([
+        PushRosNamespace(namespace, condition=IfCondition(has_namespace)),
+        point_cloud_filter,
+    ])
+
+    return LaunchDescription(arguments + [robot, point_cloud])

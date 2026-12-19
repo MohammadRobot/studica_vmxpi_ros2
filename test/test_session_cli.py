@@ -7,6 +7,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import shlex
 from pathlib import Path
 import tempfile
 import unittest
@@ -61,6 +62,72 @@ class SessionTests(unittest.TestCase):
             CLI.api_plan({"api_url": "http://robot.local"}, "update", ["v1"])
         self.assertEqual(CLI.api_plan({"api_url": "https://robot.local"}, "update", ["1.0"]),
                          ("POST", "https://robot.local/api/v1/updates/activate", {"version": "1.0"}))
+
+    def _config(self, directory, sessions):
+        path = Path(directory)
+        loopback = path / "sim.xml"
+        loopback.write_text((ROOT / "bringup/config/network/cyclonedds_sim.xml").read_text())
+        peer = path / "peer.xml"
+        peer.write_text("<CycloneDDS><Domain><General><Interfaces>"
+                        "<NetworkInterface address='192.0.2.10'/></Interfaces></General>"
+                        "</Domain></CycloneDDS>")
+        for session in sessions.values():
+            session["dds_config"] = str(loopback if session.pop("loopback", False) else peer)
+        config = path / "sessions.json"
+        config.write_text(json.dumps({"schema_version": 1, "sessions": sessions}))
+        return config
+
+    def test_remote_sim_accepts_peer_profile_and_refuses_local_launch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = self._config(temporary, {
+                "classsim": {"kind": "sim", "remote": True, "domain_id": 90},
+                "robot03": {"kind": "robot", "domain_id": 3}})
+            sessions = CLI.load_sessions(config)
+            for operation in ("launch", "mapping", "navigation"):
+                with self.assertRaisesRegex(ValueError, "another computer"):
+                    CLI.command_for(sessions["classsim"], operation, [])
+            env = CLI.environment(sessions["classsim"])
+            self.assertEqual(env["STUDICA_USE_SIM_TIME"], "true")
+            self.assertNotIn("GZ_PARTITION", env)
+
+    def test_local_sim_still_requires_loopback(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = self._config(temporary, {"lab": {"kind": "sim", "domain_id": 80}})
+            with self.assertRaisesRegex(ValueError, "loopback"):
+                CLI.load_sessions(config)
+
+    def test_remote_flag_only_for_simulation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config = self._config(temporary, {
+                "robot03": {"kind": "robot", "remote": True, "domain_id": 3}})
+            with self.assertRaisesRegex(ValueError, "only a sim"):
+                CLI.load_sessions(config)
+
+    def test_env_exports_switch_only_domain_and_dds(self):
+        robot = CLI.shell_exports("robot03", {"kind": "robot", "domain_id": 3,
+                                              "dds_config": "/tmp/peer.xml"})
+        sim = CLI.shell_exports("lab", {"kind": "sim", "domain_id": 80,
+                                        "dds_config": "/tmp/sim.xml"})
+        self.assertIn("export ROS_DOMAIN_ID=3\n", robot)
+        self.assertIn("export STUDICA_SESSION=robot03\n", robot)
+        self.assertIn("unset GZ_PARTITION\n", robot)
+        self.assertIn("export ROS_DOMAIN_ID=80\n", sim)
+        self.assertIn("export GZ_PARTITION=studica_sim_80\n", sim)
+        for text in (robot, sim):
+            self.assertNotIn("cmd_vel", text)
+
+    def test_env_quotes_paths_for_eval(self):
+        text = CLI.shell_exports("r", {"kind": "robot", "domain_id": 4,
+                                       "dds_config": "/tmp/a b;touch x.xml"})
+        line = next(item for item in text.splitlines() if item.startswith("export CYCLONEDDS_URI="))
+        uri = Path("/tmp/a b;touch x.xml").as_uri()
+        self.assertEqual(shlex.split(line), ["export", "CYCLONEDDS_URI=" + uri])
+
+    def test_example_sessions_are_distinct_and_include_remote_sim(self):
+        data = json.loads((ROOT / "deployment/sessions.example.json").read_text())
+        domains = [session["domain_id"] for session in data["sessions"].values()]
+        self.assertEqual(len(domains), len(set(domains)))
+        self.assertTrue(data["sessions"]["classsim"]["remote"])
 
 
 if __name__ == "__main__":

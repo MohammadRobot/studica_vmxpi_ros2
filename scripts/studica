@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import ssl
 import subprocess
 import sys
@@ -33,7 +34,13 @@ def load_sessions(path):
             raise ValueError("session kind must be sim or robot")
         if not Path(session["dds_config"]).expanduser().is_file():
             raise ValueError(f"DDS configuration missing for {name}")
-        if session["kind"] == "sim":
+        if type(session.get("remote", False)) is not bool:
+            raise ValueError("remote must be true or false")
+        if session.get("remote") and session["kind"] != "sim":
+            raise ValueError("only a sim session can be remote")
+        # A remote simulation runs on another classroom computer, so it is
+        # reached through a peer profile like a robot, not through loopback.
+        if session["kind"] == "sim" and not session.get("remote"):
             xml = ET.parse(Path(session["dds_config"]).expanduser())
             interfaces = xml.findall(".//{*}NetworkInterface")
             peers = xml.findall(".//{*}Peer")
@@ -55,13 +62,37 @@ def environment(session):
                RMW_IMPLEMENTATION="rmw_cyclonedds_cpp",
                CYCLONEDDS_URI=Path(session["dds_config"]).expanduser().resolve().as_uri(),
                STUDICA_USE_SIM_TIME="true" if session["kind"] == "sim" else "false")
-    if session["kind"] == "sim":
+    if session["kind"] == "sim" and not session.get("remote"):
         env.update(GZ_VERSION="harmonic", GZ_PARTITION=f"studica_sim_{session['domain_id']}")
     return env
 
 
+SESSION_KEYS = ("ROS_DOMAIN_ID", "ROS_LOCALHOST_ONLY", "RMW_IMPLEMENTATION", "CYCLONEDDS_URI",
+                "STUDICA_USE_SIM_TIME", "STUDICA_SESSION", "GZ_VERSION", "GZ_PARTITION")
+CLEARED_KEYS = ("STUDICA_PROFILE_ROOT", "STUDICA_RUNTIME_ROLE")
+
+
+def shell_exports(name, session):
+    """Shell lines that point the current terminal at one robot or simulation.
+
+    Student code keeps plain topic names (cmd_vel, odom, scan); only the domain
+    and the DDS peer profile change between robots and the simulation.
+    """
+    env = environment(session)
+    env["STUDICA_SESSION"] = name
+    lines = [f"unset {' '.join(CLEARED_KEYS)}"]
+    for key in SESSION_KEYS:
+        if key in env:
+            lines.append(f"export {key}={shlex.quote(env[key])}")
+        else:
+            lines.append(f"unset {key}")
+    return "\n".join(lines) + "\n"
+
+
 def command_for(session, operation, extra):
     simulated = session["kind"] == "sim"
+    if session.get("remote") and operation in ("launch", "mapping", "navigation"):
+        raise ValueError("this simulation runs on another computer; use run, status or doctor")
     if operation == "run":
         if not extra:
             raise ValueError("run requires a command after --")
@@ -144,14 +175,27 @@ def main():
     parser.add_argument("--config", type=Path,
                         default=Path.home() / ".config/studica/sessions.json")
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("target", choices=("sim", "robot"))
+    parser.add_argument("target", choices=("sim", "robot", "env"),
+                        help="sim or robot, or env to print shell exports: "
+                             'eval "$(studica env robot01)"')
     parser.add_argument("session", help="configured simulation session or device ID")
-    parser.add_argument("operation", choices=(
+    parser.add_argument("operation", nargs="?", choices=(
         "launch", "mapping", "navigation", "run", "status", "doctor", "update"))
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     try:
-        session = load_sessions(args.config)[args.session]
+        sessions = load_sessions(args.config)
+        if args.session not in sessions:
+            raise ValueError(f"unknown session {args.session}; configured: "
+                             + ", ".join(sorted(sessions)))
+        session = sessions[args.session]
+        if args.target == "env":
+            if args.operation or args.arguments:
+                raise ValueError("env takes only a session name")
+            sys.stdout.write(shell_exports(args.session, session))
+            return 0
+        if args.operation is None:
+            raise ValueError("an operation is required")
         if session["kind"] != args.target:
             raise ValueError("target does not match configured session kind")
         extra = args.arguments
