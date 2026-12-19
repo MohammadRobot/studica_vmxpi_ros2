@@ -219,3 +219,24 @@ TEST(HardwareSafetyDecode, RejectsMissingDuplicateNonfiniteAndInconsistentState)
       {1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 3.0, 0.0, 0.0, 1.0})
     .encoding_valid);
 }
+
+TEST(SafetyCommand, CleanStopEndOnlyForStoppedStaleOrMissingSource)
+{
+  safety::Command stopped;
+  EXPECT_TRUE(safety::is_clean_stop_end(safety::CommandDecision::STALE, stopped));
+  EXPECT_TRUE(safety::is_clean_stop_end(safety::CommandDecision::SOURCE_MISSING, stopped));
+  EXPECT_FALSE(safety::is_clean_stop_end(safety::CommandDecision::SOURCE_CONFLICT, stopped));
+  EXPECT_FALSE(safety::is_clean_stop_end(safety::CommandDecision::INVALID_TIME, stopped));
+  EXPECT_FALSE(safety::is_clean_stop_end(safety::CommandDecision::NONFINITE, stopped));
+
+  safety::Command moving;
+  moving.linear_x = 0.05;
+  EXPECT_FALSE(safety::is_clean_stop_end(safety::CommandDecision::STALE, moving));
+  EXPECT_FALSE(safety::is_clean_stop_end(safety::CommandDecision::SOURCE_MISSING, moving));
+  moving = {};
+  moving.angular_z = -0.3;
+  EXPECT_FALSE(safety::is_clean_stop_end(safety::CommandDecision::SOURCE_MISSING, moving));
+  moving = {};
+  moving.linear_y = std::numeric_limits<double>::quiet_NaN();
+  EXPECT_FALSE(safety::is_clean_stop_end(safety::CommandDecision::STALE, moving));
+}

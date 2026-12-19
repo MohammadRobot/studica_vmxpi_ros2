@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add `studica-autostart.service` and `scripts/install_autostart.sh`: start
+  the stack for a chosen profile at power-on from a colcon workspace, always
+  disarmed until Start, with the robot's calibrated profile kept in
+  `/etc/studica/profiles` (docs/ROBOT_AUTOSTART.md).
+- On hardware, a program that ends after commanding a full stop no longer
+  latches a fault; the robot stays armed and stopped
+  (`COMMAND_SOURCE_ENDED_STOPPED`). Losing a source while moving still does.
 - Make the hardware safety panel minimal: E-stop and Start are mandatory,
   while Reset, Stop and both LEDs are optional (`-1` = not wired). Without
   Reset, Start acknowledges a cleared fault and a second fresh Start arms.

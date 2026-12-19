@@ -248,6 +248,15 @@ private:
     publishZero();
   }
 
+  // The previous program stopped the robot and then ended. Stay armed with a
+  // zero output; the next program's first command starts a fresh stream.
+  void endStoppedCommandSource()
+  {
+    clearCommandAndStop();
+    last_output_ = {};
+    publishReason("COMMAND_SOURCE_ENDED_STOPPED");
+  }
+
   void publishCommandReason(const std::string & reason)
   {
     if (!hardware_mode_ || state_machine_.state() == safety::RobotState::ARMED) {
@@ -312,8 +321,11 @@ private:
       state_machine_.state() == safety::RobotState::ARMED &&
       std::chrono::duration<double>(now - received_at_).count() > command_timeout_)
     {
-      latchHardwareFault("APPLICATION_COMMAND_STALE");
-      return;
+      if (!safety::is_clean_stop_end(safety::CommandDecision::STALE, last_command_)) {
+        latchHardwareFault("APPLICATION_COMMAND_STALE");
+        return;
+      }
+      endStoppedCommandSource();
     }
     if (joystick_source_ && !joystickEligible(now)) {
       return;
@@ -597,6 +609,10 @@ private:
       state_machine_.state() == safety::RobotState::ARMED &&
       evaluation.decision != safety::CommandDecision::ACCEPTED)
     {
+      if (safety::is_clean_stop_end(evaluation.decision, last_command_)) {
+        endStoppedCommandSource();
+        return;
+      }
       latchHardwareFault(std::string("APPLICATION_") + safety::decision_name(evaluation.decision));
       return;
     }

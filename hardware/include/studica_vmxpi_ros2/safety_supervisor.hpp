@@ -393,6 +393,27 @@ inline bool finite_command(const Command & command) noexcept
          std::isfinite(command.angular_y) && std::isfinite(command.angular_z);
 }
 
+// A program that ends (stops publishing or disconnects) after commanding a
+// full stop is a clean exit, not lost communication: the robot stays armed and
+// stopped, waiting for the next program. Losing a source that was still
+// commanding motion remains a latched fault.
+inline bool is_clean_stop_end(CommandDecision decision, const Command & last_command) noexcept
+{
+  if (decision != CommandDecision::STALE && decision != CommandDecision::SOURCE_MISSING) {
+    return false;
+  }
+  if (!finite_command(last_command)) {
+    return false;
+  }
+  constexpr double kStopEpsilon = 1e-9;
+  return std::fabs(last_command.linear_x) <= kStopEpsilon &&
+         std::fabs(last_command.linear_y) <= kStopEpsilon &&
+         std::fabs(last_command.linear_z) <= kStopEpsilon &&
+         std::fabs(last_command.angular_x) <= kStopEpsilon &&
+         std::fabs(last_command.angular_y) <= kStopEpsilon &&
+         std::fabs(last_command.angular_z) <= kStopEpsilon;
+}
+
 // For application input, reserve one timer tick for phase and
 // one for scheduling and publication. Never extend a shorter configured limit.
 // The node validates a 10..200 Hz wall timer before using this calculation.
