@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Make the hardware safety panel minimal: E-stop and Start are mandatory,
+  while Reset, Stop and both LEDs are optional (`-1` = not wired). Without
+  Reset, Start acknowledges a cleared fault and a second fresh Start arms.
+  `studica_x_drive_hw` now uses the E-stop and Start panel only.
 - Release Gazebo subscriptions and ROS bridge handles before shutting down
   the Humble simulation context. Verify both X-drive bridges exit cleanly.
 - Reserve two supervisor timer periods for application command loss in

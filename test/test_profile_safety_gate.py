@@ -79,10 +79,48 @@ def test_configured_distinct_panel_channels_are_valid(tmp_path):
     assert validate(profile, tmp_path) == []
 
 
+def test_minimal_panel_with_only_estop_and_start_is_valid(tmp_path):
+    profile = deepcopy(load_profile())
+    safety = profile["hardware"]["safety_gate"]
+    for key in (
+        "reset_button_dio_channel",
+        "stop_ok_dio_channel",
+        "start_led_dio_channel",
+        "stop_led_dio_channel",
+    ):
+        safety[key] = -1
+    assert validate(profile, tmp_path) == []
+
+
+def test_optional_channel_without_estop_and_start_is_rejected(tmp_path):
+    profile = deepcopy(load_profile())
+    safety = profile["hardware"]["safety_gate"]
+    safety["estop_ok_dio_channel"] = -1
+    safety["start_button_dio_channel"] = -1
+    assert any("must both be configured" in error for error in validate(profile, tmp_path))
+
+
+def test_optional_channel_may_not_reuse_a_required_channel(tmp_path):
+    profile = deepcopy(load_profile())
+    safety = profile["hardware"]["safety_gate"]
+    safety["stop_ok_dio_channel"] = safety["start_button_dio_channel"]
+    assert any("must be different" in error for error in validate(profile, tmp_path))
+
+
+def test_x_drive_hardware_profile_uses_minimal_panel():
+    path = ROOT / "bringup" / "config" / "profiles" / "studica_x_drive_hw" / "robot_profile.yaml"
+    safety = yaml.safe_load(path.read_text(encoding="utf-8"))["hardware"]["safety_gate"]
+    assert safety["estop_ok_dio_channel"] == 8
+    assert safety["start_button_dio_channel"] == 9
+    assert safety["reset_button_dio_channel"] == -1
+    assert safety["stop_ok_dio_channel"] == -1
+
+
 @pytest.mark.parametrize(
     ("estop_channel", "start_channel", "message"),
     [
-        (-1, 10, "must all be configured"),
+        (-1, 10, "must both be configured"),
+        (10, -1, "must both be configured"),
         (10, 10, "must be different"),
         (30, 10, "must be -1 or in [0, 29]"),
     ],

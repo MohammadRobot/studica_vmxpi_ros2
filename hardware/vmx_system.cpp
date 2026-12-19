@@ -20,6 +20,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <string>
@@ -243,6 +244,7 @@ hardware_interface::CallbackReturn VmxSystemHardware::on_init(
   titan_temperature_safety_enabled_ = controller_temperature_safety_enabled_ ? 1.0 : 0.0;
   local_enable_gate_config_.button_debounce_sec = button_debounce_ms / 1000.0;
   local_enable_gate_config_.safe_release_sec = safe_release_ms / 1000.0;
+  local_enable_gate_config_.reset_button_wired = reset_button_dio_channel_ != kUnwiredDioChannel;
   if (speed_scale_ < 0.0) {
     RCLCPP_ERROR(get_logger(), "speed_scale must be >= 0.0.");
     return hardware_interface::CallbackReturn::ERROR;
@@ -272,20 +274,33 @@ hardware_interface::CallbackReturn VmxSystemHardware::on_init(
   }
   constexpr int kMinimumDioChannel = 0;
   constexpr int kMaximumDioChannel = 29;
-  const std::vector<int> safety_channels{
-    estop_ok_dio_channel_, start_button_dio_channel_, reset_button_dio_channel_,
-    stop_ok_dio_channel_, start_led_dio_channel_, stop_led_dio_channel_};
+  const auto valid_channel = [&](int channel) {
+      return channel >= kMinimumDioChannel && channel <= kMaximumDioChannel;
+    };
+  // E-stop and Start are mandatory. Reset, Stop and both LEDs are optional;
+  // -1 means the panel does not have that part.
+  if (!valid_channel(estop_ok_dio_channel_) || !valid_channel(start_button_dio_channel_)) {
+    RCLCPP_ERROR(
+      get_logger(),
+      "Physical hardware is blocked: the E-stop and Start DIO channels must be in [0, 29].");
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+  const std::vector<int> optional_channels{
+    reset_button_dio_channel_, stop_ok_dio_channel_, start_led_dio_channel_,
+    stop_led_dio_channel_};
   if (std::any_of(
-      safety_channels.begin(), safety_channels.end(),
-      [&](int channel) {
-        return channel < kMinimumDioChannel || channel > kMaximumDioChannel;
-      }))
+      optional_channels.begin(), optional_channels.end(),
+      [&](int channel) {return channel != kUnwiredDioChannel && !valid_channel(channel);}))
   {
     RCLCPP_ERROR(
       get_logger(),
-      "Physical hardware is blocked: all six safety-panel DIO channels must be in [0, 29].");
+      "Optional Reset, Stop and LED DIO channels must be -1 (not wired) or in [0, 29].");
     return hardware_interface::CallbackReturn::ERROR;
   }
+  std::vector<int> safety_channels{estop_ok_dio_channel_, start_button_dio_channel_};
+  std::copy_if(
+    optional_channels.begin(), optional_channels.end(), std::back_inserter(safety_channels),
+    [](int channel) {return channel != kUnwiredDioChannel;});
   auto unique_safety_channels = safety_channels;
   std::sort(unique_safety_channels.begin(), unique_safety_channels.end());
   if (
@@ -452,32 +467,41 @@ hardware_interface::CallbackReturn VmxSystemHardware::on_init(
     start_button_input_ = std::make_unique<studica_driver::DIO>(
       static_cast<VMXChannelIndex>(start_button_dio_channel_),
       studica_driver::PinMode::INPUT, vmx_);
-    reset_button_input_ = std::make_unique<studica_driver::DIO>(
-      static_cast<VMXChannelIndex>(reset_button_dio_channel_),
-      studica_driver::PinMode::INPUT, vmx_);
-    stop_ok_input_ = std::make_unique<studica_driver::DIO>(
-      static_cast<VMXChannelIndex>(stop_ok_dio_channel_),
-      studica_driver::PinMode::INPUT, vmx_);
-    start_led_output_ = std::make_unique<studica_driver::DIO>(
-      static_cast<VMXChannelIndex>(start_led_dio_channel_),
-      studica_driver::PinMode::OUTPUT, vmx_);
-    stop_led_output_ = std::make_unique<studica_driver::DIO>(
-      static_cast<VMXChannelIndex>(stop_led_dio_channel_),
-      studica_driver::PinMode::OUTPUT, vmx_);
+    const auto make_optional_dio =
+      [this](int channel, studica_driver::PinMode mode) -> std::unique_ptr<studica_driver::DIO> {
+        if (channel == kUnwiredDioChannel) {
+          return nullptr;
+        }
+        return std::make_unique<studica_driver::DIO>(
+          static_cast<VMXChannelIndex>(channel), mode, vmx_);
+      };
+    reset_button_input_ =
+      make_optional_dio(reset_button_dio_channel_, studica_driver::PinMode::INPUT);
+    stop_ok_input_ = make_optional_dio(stop_ok_dio_channel_, studica_driver::PinMode::INPUT);
+    start_led_output_ =
+      make_optional_dio(start_led_dio_channel_, studica_driver::PinMode::OUTPUT);
+    stop_led_output_ = make_optional_dio(stop_led_dio_channel_, studica_driver::PinMode::OUTPUT);
+    const auto initialized_if_wired = [](const std::unique_ptr<studica_driver::DIO> & dio) {
+        return !dio || dio->IsInitialized();
+      };
     if (
       !estop_ok_input_->IsInitialized() || !start_button_input_->IsInitialized() ||
-      !reset_button_input_->IsInitialized() || !stop_ok_input_->IsInitialized() ||
-      !start_led_output_->IsInitialized() || !stop_led_output_->IsInitialized())
+      !initialized_if_wired(reset_button_input_) || !initialized_if_wired(stop_ok_input_) ||
+      !initialized_if_wired(start_led_output_) || !initialized_if_wired(stop_led_output_))
     {
       RCLCPP_ERROR(
         get_logger(),
-        "Physical hardware is blocked: failed to initialize the six-channel safety panel.");
+        "Physical hardware is blocked: failed to initialize the safety-panel DIO channels.");
       return hardware_interface::CallbackReturn::ERROR;
     }
     // Indicators initialize dark and never authorize motion. The Stop LED is
     // asserted only after the state machine has sampled every safety input.
-    start_led_output_->Set(false);
-    stop_led_output_->Set(false);
+    if (start_led_output_) {
+      start_led_output_->Set(false);
+    }
+    if (stop_led_output_) {
+      stop_led_output_->Set(false);
+    }
     local_enable_gate_ =
       std::make_unique<local_enable_gate::LocalEnableGate>(local_enable_gate_config_);
     titan_driver_ = std::make_unique<studica_driver::Titan>(
@@ -518,6 +542,14 @@ hardware_interface::CallbackReturn VmxSystemHardware::on_init(
     "E-stop=%d Start=%d Reset=%d Stop=%d StartLED=%d StopLED=%d.",
     estop_ok_dio_channel_, start_button_dio_channel_, reset_button_dio_channel_,
     stop_ok_dio_channel_, start_led_dio_channel_, stop_led_dio_channel_);
+  if (!reset_button_input_ || !stop_ok_input_) {
+    RCLCPP_INFO(
+      get_logger(),
+      "Minimal safety panel: %s%s(-1 = not wired). The E-stop stops the robot; after a fault, "
+      "release the E-stop and press %s to clear it, then press Start again to arm.",
+      stop_ok_input_ ? "" : "no Stop button ", reset_button_input_ ? "" : "no Reset button ",
+      reset_button_input_ ? "Reset" : "Start");
+  }
 
   // Initialize state and command vectors
   hw_positions_.resize(info_.joints.size(), std::numeric_limits<double>::quiet_NaN());
@@ -825,7 +857,8 @@ void VmxSystemHardware::clear_drive_fault_latch() noexcept
     return;
   }
   RCLCPP_WARN(
-    get_logger(), "Clearing the Titan safety fault after local Reset and a verified safe path: %s",
+    get_logger(),
+    "Clearing the Titan safety fault after local acknowledgement and a verified safe path: %s",
     fault_reason_.c_str());
   fault_latched_ = false;
   fault_reason_.clear();
@@ -874,18 +907,23 @@ local_enable_gate::Result VmxSystemHardware::update_local_enable_gate()
     estop_ok_input_ && estop_ok_input_->TryGet(estop_level_high);
   const bool start_sample_valid =
     start_button_input_ && start_button_input_->TryGet(start_level_high);
+  // An unwired optional button is a valid, permanently released input: no
+  // Reset press, and Stop never pressed (the E-stop remains the stop).
+  const bool reset_wired = reset_button_dio_channel_ != kUnwiredDioChannel;
+  const bool stop_wired = stop_ok_dio_channel_ != kUnwiredDioChannel;
   const bool reset_sample_valid =
     reset_button_input_ && reset_button_input_->TryGet(reset_level_high);
   const bool stop_sample_valid =
     stop_ok_input_ && stop_ok_input_->TryGet(stop_level_high);
   local_enable_gate::Inputs inputs{
-    estop_sample_valid && start_sample_valid && reset_sample_valid && stop_sample_valid,
+    estop_sample_valid && start_sample_valid && (!reset_wired || reset_sample_valid) &&
+    (!stop_wired || stop_sample_valid),
     estop_sample_valid && !estop_level_high,
     drive_healthy(),
     fault_reset_path_ready(),
     start_sample_valid && !start_level_high,
-    reset_sample_valid && !reset_level_high,
-    stop_sample_valid && !stop_level_high};
+    reset_wired && reset_sample_valid && !reset_level_high,
+    stop_wired ? (stop_sample_valid && !stop_level_high) : true};
 
   if (!local_enable_gate_) {
     const local_enable_gate::Result result{

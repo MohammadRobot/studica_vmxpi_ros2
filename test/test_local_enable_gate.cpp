@@ -157,6 +157,62 @@ TEST(LocalEnableGate, DriveFaultResetRequiresVerifiedClearablePath)
     gate::GateState::WAITING_FOR_SAFE_RELEASE);
 }
 
+TEST(LocalEnableGate, MinimalPanelStartAcknowledgesFaultThenFreshStartArms)
+{
+  // E-stop and Start only: no Reset button, and Stop reported as never pressed.
+  gate::LocalEnableGate safety_gate({0.1, 0.2, false});
+  ASSERT_EQ(safety_gate.update(kReleased, 0.0).state, gate::GateState::WAITING_FOR_SAFE_RELEASE);
+  ASSERT_EQ(safety_gate.update(kReleased, 0.2).state, gate::GateState::READY);
+  ASSERT_EQ(safety_gate.update(kStartPressed, 0.3).state, gate::GateState::READY);
+  ASSERT_TRUE(safety_gate.update(kStartPressed, 0.41).motion_enabled);
+
+  const gate::Inputs estop_pressed{true, false, true, true, false, false, true};
+  ASSERT_EQ(safety_gate.update(estop_pressed, 0.5).fault, gate::FaultReason::ESTOP_NOT_OK);
+
+  // Start held while the E-stop is released is not a fresh acknowledgement.
+  EXPECT_EQ(safety_gate.update(kStartPressed, 1.0).state, gate::GateState::FAULT_LATCHED);
+  EXPECT_EQ(safety_gate.update(kStartPressed, 5.0).state, gate::GateState::FAULT_LATCHED);
+  EXPECT_EQ(safety_gate.update(kReleased, 5.1).state, gate::GateState::FAULT_LATCHED);
+  EXPECT_EQ(safety_gate.update(kStartPressed, 5.2).state, gate::GateState::FAULT_LATCHED);
+  const auto acknowledged = safety_gate.update(kStartPressed, 5.31);
+  EXPECT_EQ(acknowledged.state, gate::GateState::WAITING_FOR_SAFE_RELEASE);
+  EXPECT_EQ(acknowledged.fault, gate::FaultReason::NONE);
+  EXPECT_FALSE(acknowledged.motion_enabled);
+
+  // Keeping the acknowledging Start press held never arms.
+  EXPECT_EQ(
+    safety_gate.update(kStartPressed, 10.0).state,
+    gate::GateState::WAITING_FOR_SAFE_RELEASE);
+  EXPECT_FALSE(safety_gate.motion_enabled());
+
+  EXPECT_EQ(
+    safety_gate.update(kReleased, 10.1).state,
+    gate::GateState::WAITING_FOR_SAFE_RELEASE);
+  EXPECT_EQ(safety_gate.update(kReleased, 10.31).state, gate::GateState::READY);
+  EXPECT_EQ(safety_gate.update(kStartPressed, 10.4).state, gate::GateState::READY);
+  EXPECT_TRUE(safety_gate.update(kStartPressed, 10.51).motion_enabled);
+}
+
+TEST(LocalEnableGate, MinimalPanelStartCannotClearUnclearableDriveFault)
+{
+  gate::LocalEnableGate safety_gate({0.0, 0.1, false});
+  const gate::Inputs drive_fault{true, true, false, false, false, false, true};
+  ASSERT_EQ(safety_gate.update(drive_fault, 0.0).fault, gate::FaultReason::DRIVE_UNHEALTHY);
+  const gate::Inputs start_on_fault{true, true, false, false, true, false, true};
+  EXPECT_EQ(safety_gate.update(start_on_fault, 0.1).state, gate::GateState::FAULT_LATCHED);
+  EXPECT_EQ(safety_gate.update(start_on_fault, 1.0).state, gate::GateState::FAULT_LATCHED);
+}
+
+TEST(LocalEnableGate, WiredResetPanelIgnoresStartAsAcknowledgement)
+{
+  gate::LocalEnableGate safety_gate({0.0, 0.1});
+  const gate::Inputs estop_pressed{true, false, true, true, false, false, true};
+  ASSERT_EQ(safety_gate.update(estop_pressed, 0.0).state, gate::GateState::FAULT_LATCHED);
+  EXPECT_EQ(safety_gate.update(kReleased, 0.1).state, gate::GateState::FAULT_LATCHED);
+  EXPECT_EQ(safety_gate.update(kStartPressed, 0.2).state, gate::GateState::FAULT_LATCHED);
+  EXPECT_EQ(safety_gate.update(kStartPressed, 1.0).state, gate::GateState::FAULT_LATCHED);
+}
+
 TEST(LocalEnableGate, RejectsInvalidClockAndConfiguration)
 {
   gate::LocalEnableGate safety_gate({0.0, 0.0});

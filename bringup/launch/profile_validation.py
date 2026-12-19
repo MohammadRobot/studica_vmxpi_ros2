@@ -540,15 +540,17 @@ def validate_profile_files(
         start_led_channel,
         stop_led_channel,
     )
-    configured_channel_count = sum(channel >= 0 for channel in safety_channels)
-    if configured_channel_count not in (0, len(safety_channels)):
-        errors.append(
-            f"{profile_name}: {profile_path} safety DIO channels must all be "
-            "configured or all be -1"
-        )
-    if configured_channel_count == len(safety_channels) and len(set(safety_channels)) != len(
-        safety_channels
+    # E-stop and Start are mandatory on a physical panel. Reset, Stop and the
+    # LEDs are optional (-1 = not wired). A profile without a panel sets all -1.
+    configured_channels = [channel for channel in safety_channels if channel >= 0]
+    if (estop_channel >= 0) != (start_channel >= 0) or (
+        estop_channel < 0 and configured_channels
     ):
+        errors.append(
+            f"{profile_name}: {profile_path} safety DIO channels: the E-stop and "
+            "Start channels must both be configured, or all channels must be -1"
+        )
+    if len(set(configured_channels)) != len(configured_channels):
         errors.append(
             f"{profile_name}: {profile_path} safety DIO channels must be different"
         )

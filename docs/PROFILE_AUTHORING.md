@@ -83,9 +83,9 @@ encoder conversion uses the physical radius directly. The X-drive EKF
 retains both forward and lateral encoder velocities.
 
 The 50 mm radius and 260 mm wheel spacing are nominal. Verify loaded wheel
-radius, spacing, sensor poses, motor signs, firmware feedback and the prior
-DIO 8–13 panel mapping against the converted chassis. Both launch and Xacro
-block the shipped candidate. The radius is uncalibrated and DIO8 alone
+radius, spacing, sensor poses, motor signs, firmware feedback and the
+minimal E-stop (DIO 8) and Start (DIO 9) panel against the converted chassis.
+Both launch and Xacro block the shipped candidate. The radius is uncalibrated and DIO8 alone
 does not establish independent motor-power isolation. Follow the
 [native qualification procedure](NATIVE_QUALIFICATION.md) before physical
 testing. Offline export never authorizes motion.

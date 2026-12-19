@@ -73,6 +73,10 @@ struct Config
 {
   double button_debounce_sec{0.10};
   double safe_release_sec{0.50};
+  // Minimal panels wire only E-stop and Start. Without a Reset button, a
+  // deliberate Start press acknowledges a cleared fault instead, and a second,
+  // fresh Start press after the safe-release interval arms the gate.
+  bool reset_button_wired{true};
 };
 
 struct Result
@@ -152,18 +156,25 @@ public:
       reset_changed_at_);
 
     if (state_ == GateState::FAULT_LATCHED) {
-      if (!inputs.reset_active) {
+      // The acknowledgement button is Reset when wired, otherwise Start.
+      const bool acknowledge_active =
+        config_.reset_button_wired ? inputs.reset_active : inputs.start_active;
+      const double acknowledge_changed_at =
+        config_.reset_button_wired ? reset_changed_at_ : start_changed_at_;
+      const bool other_button_released =
+        config_.reset_button_wired ? !inputs.start_active : !inputs.reset_active;
+      if (!acknowledge_active) {
         fault_reset_release_seen_ = true;
       }
-      const bool reset_debounced =
-        inputs.reset_active &&
-        now - reset_changed_at_ >= config_.button_debounce_sec;
+      const bool acknowledge_debounced =
+        acknowledge_active &&
+        now - acknowledge_changed_at >= config_.button_debounce_sec;
       if (
-        inputs.stop_ok && !inputs.start_active && fault_reset_release_seen_ &&
-        reset_debounced)
+        inputs.stop_ok && other_button_released && fault_reset_release_seen_ &&
+        acknowledge_debounced)
       {
-        // Reset only acknowledges the cleared fault. It never enables motion;
-        // Reset and Start must be released for a complete safe interval before
+        // The acknowledgement only clears the fault. It never enables motion;
+        // every button must be released for a complete safe interval before
         // a later, fresh Start press can arm the gate.
         state_ = GateState::WAITING_FOR_SAFE_RELEASE;
         fault_ = FaultReason::NONE;
