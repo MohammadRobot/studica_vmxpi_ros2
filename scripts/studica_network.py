@@ -1,22 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 studica_vmxpi_ros2 contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Set up this robot for a shared classroom: robot N uses ROS domain N.
-
-Run once on each robot, over the Studica service cable (Ethernet, always
-172.22.11.2), with sudo:
-
-  sudo python3 scripts/studica_network.py --robot 21
-  sudo python3 scripts/studica_network.py --robot 21 --wifi "Classroom"
-
-It writes standard ROS 2 / Cyclone DDS settings only:
-  /etc/studica/robot.env      ROS_DOMAIN_ID=N, RMW_IMPLEMENTATION, CYCLONEDDS_URI
-  /etc/studica/cyclonedds.xml unicast discovery (no multicast flooding the Wi-Fi)
-
-The robot lists only itself and the service-cable laptop (172.22.11.1). A
-student PC reaches it with `studica_connect N`, which lists the robot's IP.
-Add --peer IP for a PC that must be listed on the robot as well.
-"""
+"""Set up this robot for a shared classroom: robot N uses ROS domain N."""
 
 from __future__ import annotations
 
@@ -37,6 +22,25 @@ DDS_FILE = "etc/studica/cyclonedds.xml"
 CABLE_LAPTOP = "172.22.11.1"
 SERVICE = "studica-autostart.service"
 MAX_PARTICIPANT_INDEX = 100
+
+
+USAGE = """\
+Set up this robot for a shared classroom: robot N uses ROS domain N.
+
+Run once on each robot, over the Studica service cable (Ethernet, always
+172.22.11.2), with sudo:
+
+  sudo python3 scripts/studica_network.py --robot 21
+  sudo python3 scripts/studica_network.py --robot 21 --wifi "Classroom"
+
+It writes standard ROS 2 / Cyclone DDS settings only:
+  /etc/studica/robot.env      ROS_DOMAIN_ID=N, RMW_IMPLEMENTATION, CYCLONEDDS_URI
+  /etc/studica/cyclonedds.xml unicast discovery (no multicast flooding the Wi-Fi)
+
+The robot lists only itself and the service-cable laptop (172.22.11.1). A
+student PC reaches it with `studica_connect N`, which lists the robot's IP.
+Add --peer IP for a PC that must be listed on the robot as well.
+"""
 
 
 class NetworkError(RuntimeError):
@@ -150,7 +154,7 @@ def join_wifi(ssid: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=USAGE, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--robot", type=int, required=True,
                         help="Robot number N, 1..100; the robot uses ROS domain N")
     parser.add_argument("--wifi", metavar="SSID",

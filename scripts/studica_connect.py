@@ -1,24 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 studica_vmxpi_ros2 contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Point this terminal at classroom robot N (ROS domain N) with Cyclone DDS.
-
-Use it through the shell function in studica_connect.bash:
-
-  studica_connect 21            robot 21 over the classroom Wi-Fi
-  studica_connect 21 --cable    robot 21 over the service cable (172.22.11.2)
-  studica_connect 21 --ip ADDR  robot 21 at an explicit address
-
-The robot's address comes from ~/.config/studica/classroom.conf:
-
-  subnet = 192.168.2        # robot N is 192.168.2.N unless listed below
-  21 = 192.168.2.173        # optional per-robot address
-
-This script prints standard ROS 2 shell exports (ROS_DOMAIN_ID,
-RMW_IMPLEMENTATION, CYCLONEDDS_URI) and writes a unicast Cyclone DDS profile
-that lists the robot, so it works on Wi-Fi that drops multicast. Student code
-and launch files do not change between robots.
-"""
+"""Point this terminal at classroom robot N (ROS domain N) with Cyclone DDS."""
 
 from __future__ import annotations
 
@@ -36,6 +19,27 @@ CABLE_ROBOT = "172.22.11.2"
 MAX_PARTICIPANT_INDEX = 100
 CONFIG = Path.home() / ".config" / "studica" / "classroom.conf"
 PROFILE_DIR = Path.home() / ".config" / "studica" / "robots"
+
+
+USAGE = """\
+Point this terminal at classroom robot N (ROS domain N) with Cyclone DDS.
+
+Use it through the shell function in studica_connect.bash:
+
+  studica_connect 21            robot 21 over the classroom Wi-Fi
+  studica_connect 21 --cable    robot 21 over the service cable (172.22.11.2)
+  studica_connect 21 --ip ADDR  robot 21 at an explicit address
+
+The robot's address comes from ~/.config/studica/classroom.conf:
+
+  subnet = 192.168.2        # robot N is 192.168.2.N unless listed below
+  21 = 192.168.2.173        # optional per-robot address
+
+This script prints standard ROS 2 shell exports (ROS_DOMAIN_ID,
+RMW_IMPLEMENTATION, CYCLONEDDS_URI) and writes a unicast Cyclone DDS profile
+that lists the robot, so it works on Wi-Fi that drops multicast. Student code
+and launch files do not change between robots.
+"""
 
 
 class ConnectError(RuntimeError):
@@ -94,7 +98,7 @@ def robot_address(robot: int, subnet: str | None, robots: dict[int, str]) -> str
 
 
 def local_address_for(robot_ip: str, *, cable: bool) -> str:
-    """The address this PC uses to reach the robot (its source address)."""
+    """Return the address this PC uses to reach the robot (its source address)."""
     result = subprocess.run(["ip", "-4", "route", "get", robot_ip], check=False,
                             capture_output=True, text=True, timeout=5)
     match = re.search(r"\bsrc (\S+)", result.stdout)
@@ -160,7 +164,7 @@ def shell_exports(robot: int, profile: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+        description=USAGE, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("robot", type=int, help="Robot number N (ROS domain N)")
     where = parser.add_mutually_exclusive_group()
     where.add_argument("--cable", action="store_true",
