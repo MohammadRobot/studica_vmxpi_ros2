@@ -54,7 +54,8 @@ def test_robot_setup_sets_domain_cyclone_and_keeps_other_settings(tmp_path):
         "RMW_IMPLEMENTATION=rmw_cyclonedds_cpp"]
     assert "CYCLONEDDS_URI=file:///etc/studica/cyclonedds.xml" in lines
     xml = (tmp_path / "etc/studica/cyclonedds.xml").read_text()
-    assert peers(xml) == ["172.22.11.1", "192.168.2.10"]
+    assert peers(xml) == ["127.0.0.1", "172.22.11.1", "192.168.2.10"]
+    assert "AddLocalhost" not in xml  # rejected by Humble's Cyclone DDS 0.10
     assert "studica_connect 21" in result.stdout
 
 
@@ -62,7 +63,7 @@ def test_robot_setup_can_list_only_itself(tmp_path):
     result = run("studica_network.py", "--root", str(tmp_path), "--robot", "5",
                  "--no-cable-laptop")
     assert result.returncode == 0, result.stderr
-    assert peers((tmp_path / "etc/studica/cyclonedds.xml").read_text()) == []
+    assert peers((tmp_path / "etc/studica/cyclonedds.xml").read_text()) == ["127.0.0.1"]
 
 
 @pytest.mark.parametrize("args", [["--robot", "0"], ["--robot", "101"],
@@ -134,3 +135,9 @@ def test_shell_function_has_valid_syntax_and_never_evals_help():
         capture_output=True, text=True, check=False, timeout=20,
         env={"PATH": "/usr/bin:/bin", "HOME": "/tmp"})
     assert "domain=unset" in result.stdout
+
+
+def test_shipped_robot_dds_template_has_no_attributes_humble_rejects():
+    text = (ROOT / "deployment/config/cyclonedds.xml").read_text(encoding="utf-8")
+    assert "AddLocalhost" not in text
+    assert "127.0.0.1" in peers(text)

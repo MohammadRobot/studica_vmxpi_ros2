@@ -86,7 +86,9 @@ def robot_dds_xml(peers: list[str]) -> str:
         "    <Discovery>\n"
         "      <ParticipantIndex>auto</ParticipantIndex>\n"
         f"      <MaxAutoParticipantIndex>{MAX_PARTICIPANT_INDEX}</MaxAutoParticipantIndex>\n"
-        '      <Peers AddLocalhost="true">\n'
+        # Humble's Cyclone DDS 0.10 has no Peers/@AddLocalhost: list loopback.
+        "      <Peers>\n"
+        '        <Peer Address="127.0.0.1"/>\n'
         f"{peer_lines}"
         "      </Peers>\n"
         "    </Discovery>\n"
