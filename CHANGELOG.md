@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Joystick strafing (left stick sideways) now works on mecanum and omni
+  hardware such as the X-Drive, not only in Gazebo.
 - `studica_x_drive_hw` now drives the green (DIO 12) and red (DIO 13)
   status LEDs, as wired and verified on the X-Drive.
 - Give each robot state its own pattern on the optional green (DIO 12) and

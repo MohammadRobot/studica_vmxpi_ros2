@@ -84,9 +84,9 @@ ros2 topic echo /robot/state --once
 ros2 service call /robot/arm std_srvs/srv/Trigger '{}'
 ```
 
-When you launch `worldskills_amr_mecanum` or `worldskills_amr_omni` in Gazebo with
-`bringup.launch.py use_joystick:=true`, hold L1 and move the left stick
-horizontally to drive sideways. Use the left stick vertically to drive forward
+On a mecanum or omni robot (for example `studica_x_drive_hw`, or
+`worldskills_amr_mecanum` in Gazebo) with `use_joystick:=true`, hold L1 and
+move the left stick horizontally to drive sideways, in simulation and on hardware. Use the left stick vertically to drive forward
 or backward and the right stick horizontally to turn.
 
 ## 4. Manual diagnostic mode
