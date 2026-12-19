@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `install_autostart.sh` selects Cyclone DDS in `/etc/studica/robot.env`
+  when no `RMW_IMPLEMENTATION` is set, so robot and PC match by default.
 - Joystick strafing (left stick sideways) now works on mecanum and omni
   hardware such as the X-Drive, not only in Gazebo.
 - `studica_x_drive_hw` now drives the green (DIO 12) and red (DIO 13)

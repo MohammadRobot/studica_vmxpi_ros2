@@ -116,6 +116,15 @@ set_env STUDICA_WORKSPACE "${workspace}"
 set_env STUDICA_ROBOT_PROFILE "${profile}"
 set_env STUDICA_LAUNCH_ARGS "\"${launch_args}\""
 set_env STUDICA_PROFILE_ROOT "${profile_root}"
+# Cyclone DDS, as in the shipped robot.env and the PC tools, unless one is chosen.
+if ! grep -q -E '^(export[[:space:]]+)?RMW_IMPLEMENTATION=' "${env_file}"; then
+  set_env RMW_IMPLEMENTATION rmw_cyclonedds_cpp
+fi
+if grep -q -E '^(export[[:space:]]+)?RMW_IMPLEMENTATION=rmw_cyclonedds_cpp' "${env_file}" \
+  && [[ ! -d /opt/ros/humble/share/rmw_cyclonedds_cpp ]]; then
+  echo "Note: Cyclone DDS is not installed. Install it with:"
+  echo "  sudo apt install ros-humble-rmw-cyclonedds-cpp"
+fi
 if ! grep -q -E '^(export[[:space:]]+)?ROS_DOMAIN_ID=' "${env_file}"; then
   echo "Note: no ROS_DOMAIN_ID in ${env_file}; ROS 2 uses domain 0. Set one with:"
   echo "  sudo python3 ${src_dir}/scripts/studica_set_domain.py --domain-id <N>"
