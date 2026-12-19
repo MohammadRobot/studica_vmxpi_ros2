@@ -74,3 +74,9 @@ def test_installer_has_valid_syntax_and_refuses_non_root():
         )
         assert result.returncode == 1
         assert "Run with sudo" in result.stderr
+
+
+def test_installer_selects_cyclone_dds_without_overriding_a_choice():
+    text = (ROOT / "scripts" / "install_autostart.sh").read_text(encoding="utf-8")
+    assert "set_env RMW_IMPLEMENTATION rmw_cyclonedds_cpp" in text
+    assert "if ! grep -q -E '^(export[[:space:]]+)?RMW_IMPLEMENTATION=' " in text

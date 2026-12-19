@@ -12,7 +12,9 @@
     <Discovery>
       <ParticipantIndex>auto</ParticipantIndex>
       <MaxAutoParticipantIndex>32</MaxAutoParticipantIndex>
-      <Peers AddLocalhost="true">
+      <Peers>
+        <!-- Loopback is listed explicitly: Humble ships Cyclone DDS 0.10. -->
+        <Peer Address="127.0.0.1" />
         <!-- First boot adds the explicitly approved companion peer here. -->
       </Peers>
     </Discovery>

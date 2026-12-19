@@ -84,7 +84,8 @@ the first acknowledges the fault, then every button must stay released for the
 full `safe_release_ms` before a second, fresh press arms the gate. Holding Start
 never moves from a fault to armed. A drive fault still needs a verified
 clearable path before any acknowledgement is accepted. `studica_x_drive_hw`
-uses this minimal panel (E-stop DIO 8, Start DIO 9); `studica_stack_4wd` keeps
+uses this minimal panel (E-stop DIO 8, Start DIO 9) with the status LEDs
+(green DIO 12, red DIO 13); `studica_stack_4wd` keeps
 the full six-channel panel below.
 
 ## Status LED patterns

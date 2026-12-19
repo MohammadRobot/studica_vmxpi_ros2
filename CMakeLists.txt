@@ -211,7 +211,9 @@ install(PROGRAMS scripts/studica scripts/robot-pc scripts/navigation_override.py
   scripts/studica_native_qualification.py
   scripts/studica_network_config.py scripts/studica_network_credentials.py
   scripts/studica_resource_sampler.py scripts/studica_set_domain.py
+  scripts/studica_network.py scripts/studica_connect.py
   DESTINATION lib/${PROJECT_NAME})
+install(FILES scripts/studica_connect.bash DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY catalog DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY contracts/network-configuration-v1 contracts/robot-status-v1 DESTINATION share/${PROJECT_NAME}/contracts)
 install(DIRECTORY deployment/minimal DESTINATION share/${PROJECT_NAME}/deployment)
@@ -504,6 +506,12 @@ if(BUILD_TESTING)
     GENERATE_RESULT_FOR_RETURN_CODE_ZERO
     COMMAND ${Python3_EXECUTABLE} -m pytest -q
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_autostart.py
+  )
+  ament_add_test(
+    validate_classroom_connect
+    GENERATE_RESULT_FOR_RETURN_CODE_ZERO
+    COMMAND ${Python3_EXECUTABLE} -m pytest -q
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_classroom_connect.py
   )
   ament_add_test(
     validate_beginner_launches

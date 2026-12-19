@@ -288,7 +288,8 @@ def _runtime_actions(context, *args, **kwargs):
     if default_joystick_config:
         joystick_config_file = os.path.join(pkg_share, "config", "dualshock4_teleop.yaml")
     teleop_parameters = [joystick_config_file]
-    if default_joystick_config and mode == "gz_sim" and drive_wheel_layout in ("mecanum", "omni"):
+    # Holonomic robots strafe with the left stick sideways, in simulation and on hardware.
+    if default_joystick_config and drive_wheel_layout in ("mecanum", "omni"):
         teleop_parameters.append({
             "axis_linear.y": 0,
             "scale_linear.y": 0.30,

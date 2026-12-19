@@ -62,14 +62,14 @@ hardware:
   wheel_radius_calibrated: false
   independent_stop_verified: false
   safety_gate:
-    # Minimal panel: only the E-stop and Start are wired on this chassis.
-    # DIO8 alone cannot isolate motor power. -1 = not wired.
+    # Minimal panel: E-stop and Start buttons plus the green (DIO12) and red
+    # (DIO13) status LEDs. DIO8 alone cannot isolate motor power. -1 = not wired.
     estop_ok_dio_channel: 8
     start_button_dio_channel: 9
     reset_button_dio_channel: -1
     stop_ok_dio_channel: -1
-    start_led_dio_channel: -1
-    stop_led_dio_channel: -1
+    start_led_dio_channel: 12
+    stop_led_dio_channel: 13
     button_debounce_ms: 100
     safe_release_ms: 500
   pid:

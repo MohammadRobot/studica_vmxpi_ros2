@@ -25,7 +25,9 @@ The installer:
 1. copies the profile to `/etc/studica/profiles/<profile>/`, the robot's own
    copy that source updates never overwrite;
 2. stores the workspace, profile and launch arguments in
-   `/etc/studica/robot.env`, keeping the existing settings;
+   `/etc/studica/robot.env`, keeping the existing settings, and selects Cyclone
+   DDS (`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`) unless another is already set.
+   A PC that drives or views the robot must use the same DDS and domain;
 3. installs and enables `studica-autostart.service`.
 
 Edit the robot's profile copy once to record its calibration, for example
