@@ -46,6 +46,8 @@ from _launch_helpers import (  # noqa: E402
     _is_true,
     _profile_assets,
     _sanitize_ld_library_path_for_rviz,
+    frame_prefix_for,
+    normalize_namespace,
 )
 from _launch_gz import (  # noqa: E402
     _maybe_add_gz_sim_controller_spawners,
@@ -60,6 +62,11 @@ from _launch_sensors import (  # noqa: E402
 MAX_HARDWARE_EKF_RATE_HZ = 25.0
 
 
+def _framed(name):
+    """TF frame with the robot frame prefix ('' without a namespace)."""
+    return ParameterValue([LaunchConfiguration("frame_prefix"), name], value_type=str)
+
+
 def _set_runtime_controller_file(context, *args, **kwargs):
     """Resolve controller parameters and the optional hardware EKF rate."""
     profile_name = LaunchConfiguration("robot_profile").perform(context).strip()
@@ -69,6 +76,18 @@ def _set_runtime_controller_file(context, *args, **kwargs):
     )
     control_rate_hz = None
     actions = []
+    namespace = normalize_namespace(
+        LaunchConfiguration("robot_namespace", default="").perform(context))
+    if namespace and _is_true(LaunchConfiguration("use_gz_sim", default="false").perform(context)):
+        raise ValueError(
+            "namespace is supported for hardware and mock modes; Gazebo runs one "
+            "robot per domain, so leave namespace empty in gz_sim"
+        )
+    actions.extend([
+        SetLaunchConfiguration("frame_prefix", frame_prefix_for(namespace)),
+        LogInfo(msg=f"Robot namespace: /{namespace} (TF frame prefix '{frame_prefix_for(namespace)}')"
+                if namespace else "Robot namespace: none (plain topic names)"),
+    ])
     if use_hardware:
         if _is_true(LaunchConfiguration("use_sim_time").perform(context)):
             raise ValueError("physical hardware requires use_sim_time:=false")
@@ -90,6 +109,7 @@ def _set_runtime_controller_file(context, *args, **kwargs):
         use_gz_sim=not use_hardware and _is_true(
             LaunchConfiguration("use_gz_sim").perform(context)
         ),
+        namespace=namespace,
     )
     actions.extend([
         SetLaunchConfiguration("runtime_profile_file", profile_file),
@@ -97,7 +117,8 @@ def _set_runtime_controller_file(context, *args, **kwargs):
     ])
     if use_imu_odometry:
         actions.append(SetLaunchConfiguration(
-            "hardware_ekf_config", _hardware_ekf_config(profile_name, controllers_file)
+            "hardware_ekf_config",
+            _hardware_ekf_config(profile_name, controllers_file, namespace),
         ))
         ekf_rate_hz = min(float(control_rate_hz), MAX_HARDWARE_EKF_RATE_HZ)
         actions.append(SetLaunchConfiguration("hardware_ekf_rate_hz", str(ekf_rate_hz)))
@@ -437,6 +458,12 @@ def generate_launch_description():
         _declare_arg("camera_tf_qz", "0.0", "Camera static TF quaternion Z."),
         _declare_arg("camera_tf_qw", "1.0", "Camera static TF quaternion W."),
         _declare_arg(
+            "robot_namespace",
+            "",
+            "Optional robot namespace (empty = plain topic names). Topics move "
+            "under /<namespace>/ and TF frames get the '<namespace>/' prefix.",
+        ),
+        _declare_arg(
             "drive_controller_name",
             "robot_base_controller",
             "Primary drive controller name loaded by controller_manager.",
@@ -448,12 +475,12 @@ def generate_launch_description():
         ),
         _declare_arg(
             "drive_cmd_topic",
-            "/robot_base_controller/cmd_vel",
+            "robot_base_controller/cmd_vel",
             "Primary drive command topic.",
         ),
         _declare_arg(
             "drive_odom_topic",
-            "/robot_base_controller/odom",
+            "robot_base_controller/odom",
             "Primary drive odometry topic.",
         ),
         _declare_arg(
@@ -463,7 +490,7 @@ def generate_launch_description():
         ),
         _declare_arg(
             "safety_input_cmd_vel_topic",
-            "/cmd_vel",
+            "cmd_vel",
             "Application command topic consumed by the safety supervisor.",
         ),
         _declare_arg(
@@ -508,15 +535,15 @@ def generate_launch_description():
                 "input_cmd_vel_topic": LaunchConfiguration(
                     "safety_input_cmd_vel_topic"
                 ),
-                "joystick_cmd_vel_topic": "/cmd_vel/joy",
-                "joystick_state_topic": "/joy",
+                "joystick_cmd_vel_topic": "cmd_vel/joy",
+                "joystick_state_topic": "joy",
                 "joystick_deadman_button": ParameterValue(
                     LaunchConfiguration("joystick_deadman_button"), value_type=int
                 ),
                 "output_cmd_vel_topic": drive_cmd_topic,
-                "state_topic": "/robot/state",
-                "safety_reason_topic": "/robot/safety_reason",
-                "cmd_vel_frame_id": "base_link",
+                "state_topic": "robot/state",
+                "safety_reason_topic": "robot/safety_reason",
+                "cmd_vel_frame_id": _framed("base_link"),
                 "command_timeout_sec": ParameterValue(
                     LaunchConfiguration("safety_command_timeout"), value_type=float
                 ),
@@ -581,6 +608,12 @@ def generate_launch_description():
         "robot_description": ParameterValue(robot_description_content, value_type=str),
         "use_sim_time": use_sim_time_param,
     }
+    # Standard ROS 2 multi-robot TF: one shared /tf tree, frames prefixed with
+    # the robot namespace (robot1/base_link). Empty prefix without a namespace.
+    robot_state_publisher_parameters = dict(
+        robot_description,
+        frame_prefix=ParameterValue(LaunchConfiguration("frame_prefix"), value_type=str),
+    )
 
     sanitized_ld_library_path = _sanitize_ld_library_path_for_rviz()
 
@@ -588,20 +621,20 @@ def generate_launch_description():
         package="robot_state_publisher",
         executable="robot_state_publisher",
         output="screen",
-        parameters=[robot_description],
+        parameters=[robot_state_publisher_parameters],
     )
 
     joint_state_broadcaster_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
+        arguments=["joint_state_broadcaster", "--controller-manager", "controller_manager"],
         condition=UnlessCondition(use_gz_sim),
     )
 
     imu_sensor_broadcaster_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["imu_sensor_broadcaster", "--controller-manager", "/controller_manager"],
+        arguments=["imu_sensor_broadcaster", "--controller-manager", "controller_manager"],
         condition=IfCondition(
             PythonExpression(
                 _expr_is_true(use_hardware)
@@ -620,13 +653,13 @@ def generate_launch_description():
             {
                 "use_sim_time": use_sim_time_param,
                 "enable_imu_relay": True,
-                "imu_input_topic": "/imu_sensor_broadcaster/imu",
-                "imu_output_topic": "/imu",
+                "imu_input_topic": "imu_sensor_broadcaster/imu",
+                "imu_output_topic": "imu",
                 "imu_use_odom_fallback": ParameterValue(
                     PythonExpression(_expr_is_false(use_hardware)), value_type=bool
                 ),
                 "imu_fallback_odom_topic": drive_odom_topic,
-                "imu_fallback_frame_id": "imu_link",
+                "imu_fallback_frame_id": _framed("imu_link"),
             }
         ],
     )
@@ -640,8 +673,8 @@ def generate_launch_description():
             {
                 "use_sim_time": use_sim_time_param,
                 "enable_mock_scan": True,
-                "mock_scan_output_topic": "/scan",
-                "mock_scan_frame_id": "laser_scan_frame",
+                "mock_scan_output_topic": "scan",
+                "mock_scan_frame_id": _framed("laser_scan_frame"),
                 "mock_scan_publish_rate": 5.0,
             }
         ],
@@ -664,11 +697,11 @@ def generate_launch_description():
                     "use_sim_time": use_sim_time_param,
                     "enable_nav2_bridge": True,
                     "enable_cmd_vel_bridge": False,
-                    "input_cmd_vel_topic": "/cmd_vel",
+                    "input_cmd_vel_topic": "cmd_vel",
                     "output_cmd_vel_topic": drive_cmd_topic,
-                    "input_odom_topic": "/ground_truth/odom",
-                    "output_odom_topic": "/odom",
-                    "cmd_vel_frame_id": "base_link",
+                    "input_odom_topic": "ground_truth/odom",
+                    "output_odom_topic": "odom",
+                    "cmd_vel_frame_id": _framed("base_link"),
                 }
             ],
         condition=IfCondition(
@@ -690,11 +723,11 @@ def generate_launch_description():
                 "use_sim_time": use_sim_time_param,
                 "enable_nav2_bridge": True,
                 "enable_cmd_vel_bridge": False,
-                "input_cmd_vel_topic": "/cmd_vel",
+                "input_cmd_vel_topic": "cmd_vel",
                 "output_cmd_vel_topic": drive_cmd_topic,
                 "input_odom_topic": drive_odom_topic,
-                "output_odom_topic": "/odom",
-                "cmd_vel_frame_id": "base_link",
+                "output_odom_topic": "odom",
+                "cmd_vel_frame_id": _framed("base_link"),
             }
         ],
         condition=IfCondition(
@@ -722,11 +755,11 @@ def generate_launch_description():
                 "use_sim_time": use_sim_time_param,
                 "enable_nav2_bridge": True,
                 "enable_cmd_vel_bridge": False,
-                "input_cmd_vel_topic": "/cmd_vel",
+                "input_cmd_vel_topic": "cmd_vel",
                 "output_cmd_vel_topic": drive_cmd_topic,
                 "input_odom_topic": drive_odom_topic,
-                "output_odom_topic": "/wheel/odom",
-                "cmd_vel_frame_id": "base_link",
+                "output_odom_topic": "wheel/odom",
+                "cmd_vel_frame_id": _framed("base_link"),
             }
         ],
         condition=IfCondition(
@@ -754,7 +787,7 @@ def generate_launch_description():
             },
         ],
         remappings=[
-            ("odometry/filtered", "/odom"),
+            ("odometry/filtered", "odom"),
             # With print_diagnostics disabled, the upstream frequency task never
             # ticks. The Studica monitor reports health from the actual /odom stream.
             ("/diagnostics", "~/diagnostics"),
@@ -777,7 +810,7 @@ def generate_launch_description():
             {
                 "use_sim_time": use_sim_time_param,
                 "enable_tf_relay": True,
-                "tf_input_topic": "/ground_truth/tf",
+                "tf_input_topic": "ground_truth/tf",
                 "tf_output_topic": "/tf",
             }
         ],
@@ -800,7 +833,7 @@ def generate_launch_description():
                 "use_sim_time": use_sim_time_param,
                 "enable_tf_relay": True,
                 "tf_input_topic": PythonExpression(
-                    ["'/' + '", drive_controller_name, "' + '/tf_odometry'"]
+                    ["'", drive_controller_name, "' + '/tf_odometry'"]
                 ),
                 "tf_output_topic": "/tf",
             }
@@ -827,7 +860,7 @@ def generate_launch_description():
     robot_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=[drive_controller_name, "--controller-manager", "/controller_manager"],
+        arguments=[drive_controller_name, "--controller-manager", "controller_manager"],
         condition=UnlessCondition(use_gz_sim),
     )
 
@@ -843,8 +876,8 @@ def generate_launch_description():
             "--roll", "0",
             "--pitch", "0",
             "--yaw", "0",
-            "--frame-id", "base_footprint",
-            "--child-frame-id", "base_link",
+            "--frame-id", [LaunchConfiguration("frame_prefix"), "base_footprint"],
+            "--child-frame-id", [LaunchConfiguration("frame_prefix"), "base_link"],
         ],
     )
 

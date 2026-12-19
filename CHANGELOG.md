@@ -6,6 +6,15 @@
   while Reset, Stop and both LEDs are optional (`-1` = not wired). Without
   Reset, Start acknowledges a cleared fault and a second fresh Start arms.
   `studica_x_drive_hw` now uses the E-stop and Start panel only.
+- Classroom networking with standard ROS 2 variables: one `ROS_DOMAIN_ID`
+  per robot and plain topic names (docs/CLASSROOM_NETWORK.md). Optional
+  helpers: `studica_set_domain.py` for `/etc/studica/robot.env`,
+  `studica env <session>`, and remote simulation sessions. `sim.launch.py`
+  takes `robot_profile`.
+- Optional standard ROS 2 robot namespace for every profile (hardware and
+  mock): `namespace:=robot1` moves topics under `/robot1/`, prefixes TF frames
+  (`robot1/base_link`) via `frame_prefix`, and scopes controller and EKF
+  parameters. All nodes and examples now use relative topic names.
 - Release Gazebo subscriptions and ROS bridge handles before shutting down
   the Humble simulation context. Verify both X-drive bridges exit cleanly.
 - Reserve two supervisor timer periods for application command loss in

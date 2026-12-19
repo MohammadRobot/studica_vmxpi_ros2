@@ -17,6 +17,14 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource  # n
 from launch.substitutions import LaunchConfiguration  # noqa: E402
 
 
+def _framed(context, name: str) -> str:
+    """Prefix a TF frame with the robot's frame prefix ('' without a namespace)."""
+    prefix = LaunchConfiguration("frame_prefix").perform(context)
+    if not name or not prefix or name.startswith(prefix):
+        return name
+    return prefix + name.lstrip("/")
+
+
 def _maybe_include_lidar(context, *args, **kwargs):
     use_lidar = LaunchConfiguration("use_lidar").perform(context)
     use_hardware = LaunchConfiguration("use_hardware").perform(context)
@@ -48,8 +56,11 @@ def _maybe_include_lidar(context, *args, **kwargs):
             launch_arguments={
                 "lidar_type": lidar_type,
                 "ydlidar_params_file": ydlidar_params_file,
-                "lidar_parent_frame": LaunchConfiguration("lidar_parent_frame").perform(context),
-                "lidar_child_frame": LaunchConfiguration("lidar_child_frame").perform(context),
+                "lidar_parent_frame": _framed(
+                    context, LaunchConfiguration("lidar_parent_frame").perform(context)),
+                "lidar_child_frame": _framed(
+                    context, LaunchConfiguration("lidar_child_frame").perform(context)),
+                "robot_namespace": LaunchConfiguration("robot_namespace").perform(context),
                 "lidar_tf_x": LaunchConfiguration("lidar_tf_x").perform(context),
                 "lidar_tf_y": LaunchConfiguration("lidar_tf_y").perform(context),
                 "lidar_tf_z": LaunchConfiguration("lidar_tf_z").perform(context),
@@ -87,6 +98,8 @@ def _maybe_include_camera(context, *args, **kwargs):
     camera_child_frame = LaunchConfiguration("camera_child_frame").perform(context).strip()
     if not camera_child_frame:
         camera_child_frame = f"{camera_name}_link"
+    camera_parent_frame = _framed(context, camera_parent_frame)
+    camera_child_frame = _framed(context, camera_child_frame)
 
     robot_profile = LaunchConfiguration("robot_profile").perform(context).strip() or "robot_4wd"
     camera_tf = None

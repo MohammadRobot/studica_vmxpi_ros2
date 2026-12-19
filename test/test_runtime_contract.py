@@ -30,6 +30,23 @@ TOPIC_TYPES = {
     "/tf_static": "tf2_msgs/msg/TFMessage",
 }
 
+# Optional robot namespace (--namespace). Topics move under /<namespace>/ and
+# TF frames get the '<namespace>/' prefix; /tf and /tf_static stay shared.
+NAMESPACE = ""
+SHARED_TOPICS = ("/tf", "/tf_static")
+
+
+def topic(name):
+    """Resolve a classroom topic inside the robot namespace."""
+    if not NAMESPACE or name in SHARED_TOPICS:
+        return name
+    return f"/{NAMESPACE}{name}"
+
+
+def frame(name):
+    """Resolve a TF frame with the robot frame prefix."""
+    return f"{NAMESPACE}/{name}" if NAMESPACE else name
+
 
 def run_cli(arguments, env, timeout=12, check=True):
     result = subprocess.run(
@@ -124,7 +141,10 @@ def wait_until_ready(process, env, timeout=40):
             raise RuntimeError(f"Launch exited early with code {process.returncode}")
         try:
             result = run_cli(
-                ["ros2", "control", "list_controllers"], env, timeout=5, check=False
+                ["ros2", "control", "list_controllers", "-c", topic("/controller_manager")],
+                env,
+                timeout=5,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             time.sleep(1.0)
@@ -159,9 +179,10 @@ def verify_topic_contract(env, timeout=20):
             )
         output = result.stdout
         missing = [
-            f"{topic} [{message_type}]"
-            for topic, message_type in TOPIC_TYPES.items()
-            if f"{topic} [{message_type}]" not in output
+            f"{topic_name} [{message_type}]"
+            for name, message_type in TOPIC_TYPES.items()
+            for topic_name in (topic(name),)
+            if f"{topic_name} [{message_type}]" not in output
         ]
         if not missing:
             return
@@ -173,7 +194,7 @@ def verify_topic_contract(env, timeout=20):
 
 
 def verify_boot_disarmed(env):
-    state = echo_string("/robot/state", env)
+    state = echo_string(topic("/robot/state"), env)
     if state != "READY_DISARMED":
         raise RuntimeError(f"Robot did not boot disarmed: {state}")
 
@@ -184,7 +205,7 @@ def verify_boot_disarmed(env):
             "pub",
             "-r",
             "20",
-            "/cmd_vel",
+            topic("/cmd_vel"),
             "geometry_msgs/msg/Twist",
             "{linear: {x: 0.2}}",
         ],
@@ -195,7 +216,7 @@ def verify_boot_disarmed(env):
     )
     try:
         time.sleep(0.5)
-        message = echo_once("/robot_base_controller/cmd_vel", env)
+        message = echo_once(topic("/robot_base_controller/cmd_vel"), env)
     finally:
         stop_process(publisher)
 
@@ -204,12 +225,12 @@ def verify_boot_disarmed(env):
 
 
 def verify_arm_and_supervised_twist(env):
-    call_trigger("/robot/arm", env)
-    if echo_string("/robot/state", env) != "ARMED":
+    call_trigger(topic("/robot/arm"), env)
+    if echo_string(topic("/robot/state"), env) != "ARMED":
         raise RuntimeError("Robot did not enter ARMED after the simulation arm request")
 
     # A command received before arming must not become active after arming.
-    cleared = echo_once("/robot_base_controller/cmd_vel", env)
+    cleared = echo_once(topic("/robot_base_controller/cmd_vel"), env)
     if abs(float(cleared["twist"]["linear"]["x"])) > 1e-9:
         raise RuntimeError(f"Pre-arm command was not cleared: {cleared}")
 
@@ -220,7 +241,7 @@ def verify_arm_and_supervised_twist(env):
             "pub",
             "-r",
             "20",
-            "/cmd_vel",
+            topic("/cmd_vel"),
             "geometry_msgs/msg/Twist",
             "{linear: {x: 0.2}, angular: {z: -0.1}}",
         ],
@@ -231,17 +252,17 @@ def verify_arm_and_supervised_twist(env):
     )
     try:
         time.sleep(0.7)
-        message = echo_once("/robot_base_controller/cmd_vel", env)
+        message = echo_once(topic("/robot_base_controller/cmd_vel"), env)
     finally:
         stop_process(publisher)
 
-    if message["header"]["frame_id"] != "base_link":
+    if message["header"]["frame_id"] != frame("base_link"):
         raise RuntimeError(f"Unexpected command frame: {message}")
     if abs(float(message["twist"]["linear"]["x"]) - 0.2) > 0.02:
         raise RuntimeError(f"Safety supervisor did not pass the valid command: {message}")
 
     time.sleep(0.35)
-    stopped = echo_once("/robot_base_controller/cmd_vel", env)
+    stopped = echo_once(topic("/robot_base_controller/cmd_vel"), env)
     if abs(float(stopped["twist"]["linear"]["x"])) > 1e-9:
         raise RuntimeError(f"Publisher loss did not force zero output: {stopped}")
 
@@ -259,7 +280,7 @@ def verify_conflicting_sources_stop_motion(env):
                     "20",
                     "--node-name",
                     f"runtime_conflict_publisher_{index}",
-                    "/cmd_vel",
+                    topic("/cmd_vel"),
                     "geometry_msgs/msg/Twist",
                     f"{{linear: {{x: {speed}}}}}",
                 ],
@@ -279,7 +300,7 @@ def verify_conflicting_sources_stop_motion(env):
                     "ros2",
                     "topic",
                     "info",
-                    "/cmd_vel",
+                    topic("/cmd_vel"),
                     "--no-daemon",
                     "--spin-time",
                     "2",
@@ -299,7 +320,7 @@ def verify_conflicting_sources_stop_motion(env):
                 f"count={publisher_count}, process_states={process_states}:\n{info}"
             )
         time.sleep(0.2)
-        message = echo_once("/robot_base_controller/cmd_vel", env)
+        message = echo_once(topic("/robot_base_controller/cmd_vel"), env)
         if abs(float(message["twist"]["linear"]["x"])) > 1e-9:
             raise RuntimeError(f"Conflicting sources did not force zero output: {message}")
     finally:
@@ -309,11 +330,11 @@ def verify_conflicting_sources_stop_motion(env):
 
 
 def verify_sensor_and_odom_aliases(env):
-    if echo_once("/odom", env)["header"]["frame_id"] != "odom":
+    if echo_once(topic("/odom"), env)["header"]["frame_id"] != frame("odom"):
         raise RuntimeError("/odom does not use the odom frame")
-    if echo_once("/imu", env)["header"]["frame_id"] != "imu_link":
+    if echo_once(topic("/imu"), env)["header"]["frame_id"] != frame("imu_link"):
         raise RuntimeError("/imu does not use the imu_link frame")
-    if echo_once("/scan", env)["header"]["frame_id"] != "laser_scan_frame":
+    if echo_once(topic("/scan"), env)["header"]["frame_id"] != frame("laser_scan_frame"):
         raise RuntimeError("/scan does not use the laser_scan_frame frame")
 
 
@@ -325,7 +346,7 @@ def verify_command_timeout(env):
             "pub",
             "-r",
             "10",
-            "/cmd_vel",
+            topic("/cmd_vel"),
             "geometry_msgs/msg/Twist",
             "{linear: {x: 0.2}}",
         ],
@@ -336,13 +357,13 @@ def verify_command_timeout(env):
     )
     try:
         time.sleep(1.5)
-        moving = echo_once("/joint_states", env)
+        moving = echo_once(topic("/joint_states"), env)
         # Keep the DDS writer alive but stop its process so this exercises the
         # supervisor's monotonic receive deadline, not publisher-discovery loss.
         os.killpg(publisher.pid, signal.SIGSTOP)
         time.sleep(1.5)
-        stopped_output = echo_once("/robot_base_controller/cmd_vel", env)
-        stopped = echo_once("/joint_states", env)
+        stopped_output = echo_once(topic("/robot_base_controller/cmd_vel"), env)
+        stopped = echo_once(topic("/joint_states"), env)
     finally:
         if publisher.poll() is None:
             os.killpg(publisher.pid, signal.SIGCONT)
@@ -367,7 +388,7 @@ def verify_disarm_while_commanded(env):
             "pub",
             "-r",
             "20",
-            "/cmd_vel",
+            topic("/cmd_vel"),
             "geometry_msgs/msg/Twist",
             "{linear: {x: 0.2}}",
         ],
@@ -378,15 +399,15 @@ def verify_disarm_while_commanded(env):
     )
     try:
         time.sleep(0.7)
-        moving = echo_once("/robot_base_controller/cmd_vel", env)
+        moving = echo_once(topic("/robot_base_controller/cmd_vel"), env)
         if float(moving["twist"]["linear"]["x"]) < 0.15:
             raise RuntimeError(f"Active command did not reach the supervisor: {moving}")
 
-        call_trigger("/robot/disarm", env)
-        stopped = echo_once("/robot_base_controller/cmd_vel", env)
+        call_trigger(topic("/robot/disarm"), env)
+        stopped = echo_once(topic("/robot_base_controller/cmd_vel"), env)
         if abs(float(stopped["twist"]["linear"]["x"])) > 1e-9:
             raise RuntimeError(f"Disarm did not force immediate zero output: {stopped}")
-        if echo_string("/robot/state", env) != "READY_DISARMED":
+        if echo_string(topic("/robot/state"), env) != "READY_DISARMED":
             raise RuntimeError("Robot did not return to READY_DISARMED")
     finally:
         stop_process(publisher)
@@ -394,7 +415,7 @@ def verify_disarm_while_commanded(env):
 
 def verify_command_publisher_ownership(mode, env):
     output = run_cli(
-        ["ros2", "topic", "info", "/cmd_vel", "--no-daemon", "-v"], env
+        ["ros2", "topic", "info", topic("/cmd_vel"), "--no-daemon", "-v"], env
     ).stdout
     match = re.search(r"Publisher count:\s*(\d+)", output)
     if match is None:
@@ -416,7 +437,7 @@ def verify_command_publisher_ownership(mode, env):
                 "ros2",
                 "topic",
                 "info",
-                "/cmd_vel_nav",
+                topic("/cmd_vel_nav"),
                 "--no-daemon",
                 "-v",
             ],
@@ -434,7 +455,7 @@ def verify_command_publisher_ownership(mode, env):
             "ros2",
             "topic",
             "info",
-            "/robot_base_controller/cmd_vel",
+            topic("/robot_base_controller/cmd_vel"),
             "--no-daemon",
             "-v",
         ],
@@ -469,7 +490,12 @@ def main():
     )
     parser.add_argument("--robot-profile", default="robot_4wd")
     parser.add_argument("--allow-skip", action="store_true")
+    parser.add_argument("--namespace", default="", help="robot namespace (mock mode only)")
     args = parser.parse_args()
+    global NAMESPACE
+    NAMESPACE = args.namespace.strip("/")
+    if NAMESPACE and args.mode != "mock":
+        raise RuntimeError("--namespace is only supported with --mode mock")
 
     env = os.environ.copy()
     env.pop("ROS_DISCOVERY_SERVER", None)
@@ -512,6 +538,8 @@ def main():
             "use_joystick:=false",
             f"robot_profile:={args.robot_profile}",
         ]
+        if NAMESPACE:
+            launch_arguments.append(f"namespace:={NAMESPACE}")
     elif args.mode == "gz":
         launch_arguments = [
             "sim.launch.py",

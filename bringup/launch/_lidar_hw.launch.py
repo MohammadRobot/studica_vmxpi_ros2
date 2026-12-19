@@ -4,6 +4,7 @@
 
 import os
 
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
@@ -77,14 +78,29 @@ def _launch_setup(context, *args, **kwargs):
     lidar_tf_qz = LaunchConfiguration("lidar_tf_qz")
     lidar_tf_qw = LaunchConfiguration("lidar_tf_qw")
 
+    robot_namespace = LaunchConfiguration("robot_namespace").perform(context).strip().strip("/")
+    driver_parameters = [ydlidar_params_file, {"frame_id": lidar_child_frame}]
+    if robot_namespace:
+        # The vendor parameter file is keyed by the root node name. Inside a
+        # robot namespace, pass its values directly so they still apply.
+        with open(ydlidar_params_file, encoding="utf-8") as stream:
+            vendor = yaml.safe_load(stream) or {}
+        values = {}
+        for node in vendor.values():
+            if isinstance(node, dict) and isinstance(node.get("ros__parameters"), dict):
+                values.update(node["ros__parameters"])
+        driver_parameters = [values, {"frame_id": lidar_child_frame}]
+
     driver_node = LifecycleNode(
         package="ydlidar_ros2_driver",
         executable="ydlidar_ros2_driver_node",
         name="ydlidar_ros2_driver_node",
         output="screen",
         emulate_tty=True,
-        parameters=[ydlidar_params_file, {"frame_id": lidar_child_frame}],
-        namespace="/",
+        parameters=driver_parameters,
+        # Root without a robot namespace (unchanged); otherwise the pushed
+        # robot namespace applies.
+        namespace="" if robot_namespace else "/",
     )
 
     lidar_tf_node = Node(
@@ -108,7 +124,7 @@ def _launch_setup(context, *args, **kwargs):
         LogInfo(msg=[f"Using YDLidar params: {ydlidar_params_file}"]),
         driver_node,
     ]
-    if lidar_child_frame == "laser_scan_frame":
+    if lidar_child_frame.split("/")[-1] == "laser_scan_frame":
         actions.append(
             LogInfo(
                 msg=(
@@ -157,6 +173,11 @@ def generate_launch_description():
             "ydlidar_params_file",
             default_value="",
             description="Optional path to YDLidar ROS2 params YAML. Overrides lidar_type when set.",
+        ),
+        DeclareLaunchArgument(
+            "robot_namespace",
+            default_value="",
+            description="Robot namespace pushed by the caller (empty = root).",
         ),
         DeclareLaunchArgument(
             "lidar_parent_frame",
