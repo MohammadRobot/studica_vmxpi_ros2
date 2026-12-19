@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `studica_x_drive_hw` now drives the green (DIO 12) and red (DIO 13)
+  status LEDs, as wired and verified on the X-Drive.
 - Give each robot state its own pattern on the optional green (DIO 12) and
   red (DIO 13) panel LEDs: starting red slow blink, ready green slow blink,
   armed green solid, fault red fast blink.

@@ -114,6 +114,8 @@ def test_x_drive_hardware_profile_uses_minimal_panel():
     assert safety["start_button_dio_channel"] == 9
     assert safety["reset_button_dio_channel"] == -1
     assert safety["stop_ok_dio_channel"] == -1
+    assert safety["start_led_dio_channel"] == 12
+    assert safety["stop_led_dio_channel"] == 13
 
 
 def test_x_drive_hardware_profile_ignores_unreliable_titan_temperature():
