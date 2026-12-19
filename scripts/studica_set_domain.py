@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 studica_vmxpi_ros2 contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Show or set this robot's ROS_DOMAIN_ID in /etc/studica/robot.env.
+"""Show or set this robot's ROS_DOMAIN_ID in /etc/studica/robot.env."""
 
-Every robot and every simulation on a shared classroom network needs its own
-domain, so the same topic names (cmd_vel, odom, scan) never mix between robots.
-Students pick a robot by using its domain number on their computer.
-"""
+# Every robot and every simulation on a shared classroom network needs its own
+# domain, so the same topic names (cmd_vel, odom, scan) never mix between robots.
+# Students pick a robot by using its domain number on their computer.
 
 from __future__ import annotations
 
@@ -82,8 +81,8 @@ def current_domain(path: Path) -> int | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__ + " Every robot on a shared classroom network needs its own domain.")
     parser.add_argument("--domain-id", type=int,
                         help="unique classroom domain for this robot (0..100); omit to show it")
     parser.add_argument("--root", type=Path, default=Path("/"),
