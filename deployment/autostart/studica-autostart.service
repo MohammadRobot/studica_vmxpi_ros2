@@ -1,0 +1,27 @@
+# Start the robot's ROS 2 stack at power-on from a colcon workspace.
+# Installed by scripts/install_autostart.sh. The robot always comes up
+# DISARMED: the wheels can only move after the physical Start button.
+[Unit]
+Description=Studica robot ROS 2 stack (autostart, disarmed until Start)
+Wants=network-online.target
+After=network-online.target local-fs.target
+# Only one process may own the VMX hardware.
+Conflicts=studica-hardware.service studica-classroom.service studica-minimal.service
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# VMX hardware access requires root.
+User=root
+EnvironmentFile=-/etc/studica/robot.env
+ExecStart=/usr/local/sbin/studica-autostart
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillMode=mixed
+KillSignal=SIGINT
+SyslogIdentifier=studica-autostart
+
+[Install]
+WantedBy=multi-user.target

@@ -51,8 +51,8 @@ and [channel-addressing guide](https://docs.wsr.studica.com/en/latest/docs/VMX/w
 | `START` | 9 | Momentary NO Start button | A fresh press requests the enable latch; release does not cancel it |
 | `RESET` | 10 | Momentary NO Reset button | Acknowledges a cleared fault; never enables motion |
 | `STOP_OK` | 11 | Momentary NC Stop button | Press or broken/open wire immediately clears authorization |
-| `START_LED` | 12 | Active-high 5 V LED module | Lit only while the local hardware gate is enabled |
-| `STOP_LED` | 13 | Active-high 5 V LED module | Lit while the local hardware gate is not enabled |
+| `START_LED` | 12 | Active-high 5 V green LED module | Status pattern below; solid only while the gate is enabled |
+| `STOP_LED` | 13 | Active-high 5 V red LED module | Status pattern below; never lit while the gate is enabled |
 
 The four inputs use VMX pull-ups and active-low wiring. An open E-stop or Stop
 status connector therefore disables motion while the control loop remains
@@ -77,7 +77,7 @@ mandatory channel, and every configured channel must be different.
 |---|---|
 | Stop (`stop_ok_dio_channel: -1`) | Stop is treated as never pressed. The E-stop is the stop; pressing it latches `ESTOP_NOT_OK`. |
 | Reset (`reset_button_dio_channel: -1`) | Start acknowledges a cleared fault. Release the E-stop, release Start, then press Start once (debounced) to clear the latch. This never enables motion. |
-| Start or Stop LED | No indicator output. The `start_led_on`/`stop_led_on` state interfaces still report the gate. |
+| Start or Stop LED | No indicator output. Wire green to DIO 12 and red to DIO 13 and set the channels to use the status patterns below. |
 
 After a fault on a panel without Reset, two separate Start presses are needed:
 the first acknowledges the fault, then every button must stay released for the
@@ -86,6 +86,25 @@ never moves from a fault to armed. A drive fault still needs a verified
 clearable path before any acknowledgement is accepted. `studica_x_drive_hw`
 uses this minimal panel (E-stop DIO 8, Start DIO 9); `studica_stack_4wd` keeps
 the full six-channel panel below.
+
+## Status LED patterns
+
+Each robot state has its own pattern on the optional green (`START_LED`) and
+red (`STOP_LED`) modules, so the operator can read the state without a laptop.
+The `start_led_on`/`stop_led_on` state interfaces keep reporting each LED's
+role (Start = armed), not the blink phase.
+
+| Robot state | Gate state | Green | Red |
+|---|---|---|---|
+| Starting up or waiting for buttons to be released | `WAITING_FOR_SAFE_RELEASE` | off | slow blink (1 Hz) |
+| Ready: press Start to arm | `READY` | slow blink (1 Hz) | off |
+| Armed: follows `cmd_vel` | `ENABLED` | solid | off |
+| Fault: release the E-stop, then press Start (or Reset) | `FAULT_LATCHED` | off | fast blink (4 Hz) |
+
+Both LEDs are dark until the hardware is activated and after shutdown. The
+LEDs show the local hardware gate. A supervisor-only fault (a program lost
+while commanding motion) keeps the wheels at zero but can still show green
+until the E-stop is pressed; check `/robot/safety_reason` in that case.
 
 ## Known issue: Titan temperature units
 

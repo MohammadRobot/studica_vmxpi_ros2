@@ -437,6 +437,9 @@ if(BUILD_TESTING)
   ament_add_gtest(test_local_enable_gate test/test_local_enable_gate.cpp)
   target_include_directories(test_local_enable_gate PRIVATE hardware/include)
   target_compile_features(test_local_enable_gate PUBLIC cxx_std_17)
+  ament_add_gtest(test_status_leds test/test_status_leds.cpp)
+  target_include_directories(test_status_leds PRIVATE hardware/include)
+  target_compile_features(test_status_leds PUBLIC cxx_std_17)
   find_package(ament_lint_auto REQUIRED)
   find_package(ament_lint_common REQUIRED)
   set(ament_cmake_flake8_CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/.flake8")
@@ -495,6 +498,12 @@ if(BUILD_TESTING)
     COMMAND ${Python3_EXECUTABLE} -m pytest -q
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_robot_namespace.py
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_set_domain.py
+  )
+  ament_add_test(
+    validate_autostart
+    GENERATE_RESULT_FOR_RETURN_CODE_ZERO
+    COMMAND ${Python3_EXECUTABLE} -m pytest -q
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_autostart.py
   )
   ament_add_test(
     validate_beginner_launches

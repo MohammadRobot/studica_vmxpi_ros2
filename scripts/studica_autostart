@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 studica_vmxpi_ros2 contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Boot entry point for studica-autostart.service. Settings come from
+# /etc/studica/robot.env (systemd EnvironmentFile):
+#   ROS_DOMAIN_ID            this robot's ROS domain (scripts/studica_set_domain.py)
+#   STUDICA_WORKSPACE        colcon workspace with install/ (default /home/vmx/studica_ws)
+#   STUDICA_ROBOT_PROFILE    robot profile, e.g. studica_x_drive_hw
+#   STUDICA_LAUNCH_ARGS      extra robot.launch.py arguments, e.g. "use_lidar:=true"
+#   STUDICA_PROFILE_ROOT     robot-specific profile copies (default /etc/studica/profiles)
+set -euo pipefail
+
+workspace="${STUDICA_WORKSPACE:-/home/vmx/studica_ws}"
+profile="${STUDICA_ROBOT_PROFILE:-}"
+launch_args="${STUDICA_LAUNCH_ARGS:-use_lidar:=false use_camera:=false}"
+
+if [[ -z "${profile}" ]]; then
+  echo "STUDICA_ROBOT_PROFILE is not set in /etc/studica/robot.env" >&2
+  exit 1
+fi
+if [[ ! "${profile}" =~ ^[A-Za-z0-9_]+$ ]]; then
+  echo "Refusing unsafe robot profile name: ${profile}" >&2
+  exit 1
+fi
+for arg in ${launch_args}; do
+  if [[ ! "${arg}" =~ ^[A-Za-z0-9_]+:=[A-Za-z0-9_./-]*$ ]]; then
+    echo "Refusing unsafe launch argument in STUDICA_LAUNCH_ARGS: ${arg}" >&2
+    exit 1
+  fi
+done
+if [[ ! -f "${workspace}/install/setup.bash" ]]; then
+  echo "No colcon install at ${workspace}/install; build the workspace first." >&2
+  exit 1
+fi
+
+# The robot-specific profile copy keeps calibration flags across source updates.
+profile_root="${STUDICA_PROFILE_ROOT:-/etc/studica/profiles}"
+if [[ -f "${profile_root}/${profile}/robot_profile.yaml" ]]; then
+  export STUDICA_PROFILE_ROOT="${profile_root}"
+else
+  unset STUDICA_PROFILE_ROOT
+fi
+
+# A Cyclone DDS profile that is named but missing would stop every node.
+if [[ "${CYCLONEDDS_URI:-}" == file://* && ! -f "${CYCLONEDDS_URI#file://}" ]]; then
+  echo "WARNING: ${CYCLONEDDS_URI} not found; using Cyclone DDS defaults." >&2
+  unset CYCLONEDDS_URI
+fi
+
+# ROS setup scripts are not nounset-safe.
+set +u
+# shellcheck source=/dev/null
+source /opt/ros/humble/setup.bash
+# shellcheck source=/dev/null
+source "${workspace}/install/setup.bash"
+set -u
+
+echo "Starting ${profile} (domain ${ROS_DOMAIN_ID:-0}) from ${workspace}; robot stays disarmed until Start."
+# shellcheck disable=SC2086  # launch_args is a validated, space-separated list
+exec ros2 launch studica_vmxpi_ros2 robot.launch.py robot_profile:="${profile}" ${launch_args}

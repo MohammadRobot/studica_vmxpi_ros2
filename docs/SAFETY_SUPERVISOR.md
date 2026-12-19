@@ -65,6 +65,16 @@ two timer periods within the 250 ms deadline for sampling and publishing zero.
 At the default 50 Hz the cutoff is 210 ms. A shorter configured timeout still
 wins. Only hardware latches a stale application command as a fault.
 
+On hardware, a program that **ends cleanly** does not latch a fault: if the
+last command it sent was a full stop (all six values zero) and it then stops
+publishing or disconnects, the supervisor keeps the robot armed with zero
+output and reports `COMMAND_SOURCE_ENDED_STOPPED`. The next program can drive
+without pressing Start again. A program that stops or disconnects while still
+commanding motion is treated as lost communication and latches
+`APPLICATION_COMMAND_STALE` or `APPLICATION_COMMAND_SOURCE_LOST`, which needs
+the local E-stop/Reset acknowledgement. Student programs should therefore
+publish a zero `Twist` for a moment before exiting.
+
 The default supervisor ceilings are `0.5 m/s` for planar linear speed and
 `1.5 rad/s` for yaw rate. Accepted commands are acceleration-limited to
 `1.0 m/s²` and `3.0 rad/s²`. The drive controller retains its independent
@@ -102,6 +112,8 @@ Common `/robot/safety_reason` values include:
 | `COMMAND_ACCEPTED` | A valid command is being supervised |
 | `COMMAND_STALE` | The monotonic receive deadline expired |
 | `COMMAND_SOURCE_LOST` | No `/cmd_vel` publisher remains |
+| `COMMAND_SOURCE_ENDED_STOPPED` | Hardware: the program stopped the robot, then ended; still armed |
+| `APPLICATION_COMMAND_STALE` / `APPLICATION_COMMAND_SOURCE_LOST` | Hardware: commands stopped while moving; fault latched |
 | `COMMAND_SOURCE_CONFLICT` | More than one publisher was discovered |
 | `COMMAND_NONFINITE` | A NaN or infinity was rejected |
 | `COMMAND_UNSUPPORTED_3D` | A non-planar component was rejected |
