@@ -44,10 +44,10 @@ from _launch_helpers import (  # noqa: E402
     _expr_is_true,
     _hardware_ekf_config,
     _is_true,
-    frame_prefix_for,
-    normalize_namespace,
     _profile_assets,
     _sanitize_ld_library_path_for_rviz,
+    frame_prefix_for,
+    normalize_namespace,
 )
 from _launch_gz import (  # noqa: E402
     _maybe_add_gz_sim_controller_spawners,
@@ -76,8 +76,9 @@ def _set_runtime_controller_file(context, *args, **kwargs):
     )
     control_rate_hz = None
     actions = []
-    namespace = normalize_namespace(LaunchConfiguration("robot_namespace").perform(context))
-    if namespace and _is_true(LaunchConfiguration("use_gz_sim").perform(context)):
+    namespace = normalize_namespace(
+        LaunchConfiguration("robot_namespace", default="").perform(context))
+    if namespace and _is_true(LaunchConfiguration("use_gz_sim", default="false").perform(context)):
         raise ValueError(
             "namespace is supported for hardware and mock modes; Gazebo runs one "
             "robot per domain, so leave namespace empty in gz_sim"

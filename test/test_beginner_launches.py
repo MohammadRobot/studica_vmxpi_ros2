@@ -668,8 +668,8 @@ class BeginnerLaunchContractTest(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn('package="robot_localization"', runtime)
-        self.assertIn('"output_odom_topic": "/wheel/odom"', runtime)
-        self.assertIn('("odometry/filtered", "/odom")', runtime)
+        self.assertIn('"output_odom_topic": "wheel/odom"', runtime)
+        self.assertIn('("odometry/filtered", "odom")', runtime)
         self.assertIn('("/diagnostics", "~/diagnostics")', runtime)
         self.assertIn('enable_odom_tf=False if use_imu_odometry else None', runtime)
 
