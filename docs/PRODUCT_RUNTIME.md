@@ -62,6 +62,9 @@ ros2 run studica_vmxpi_ros2 studica sim lab run -- ros2 run my_course my_node
 ros2 run studica_vmxpi_ros2 studica robot robot01 run -- ros2 run my_course my_node
 ```
 
+For a classroom with several robots and a shared simulation, and the
+`studica_use` terminal switch, see [CLASSROOM_NETWORK.md](CLASSROOM_NETWORK.md).
+
 Each process receives its own domain and DDS environment. Simulation receives
 its own Gazebo partition and simulated clock; physical applications use wall
 time. The ROS executable adapter maps student `/cmd_vel` onto the managed

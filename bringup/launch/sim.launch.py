@@ -25,6 +25,7 @@ def generate_launch_description():
     use_point_cloud = LaunchConfiguration("use_point_cloud")
     use_joystick = LaunchConfiguration("use_joystick")
     world = LaunchConfiguration("world")
+    robot_profile = LaunchConfiguration("robot_profile")
 
     arguments = [
         DeclareLaunchArgument("gui", default_value="true", description="Start RViz2."),
@@ -53,6 +54,14 @@ def generate_launch_description():
             default_value="maze",
             description="Bundled world name or absolute SDF path.",
         ),
+        DeclareLaunchArgument(
+            "robot_profile",
+            default_value="robot_4wd",
+            description=(
+                "Simulated robot profile. Use the profile that matches the classroom "
+                "robot, for example studica_x_drive for the Studica X-Drive."
+            ),
+        ),
     ]
 
     robot = deferred_include(
@@ -60,7 +69,7 @@ def generate_launch_description():
         "bringup.launch.py",
         {
             "mode": "gz_sim",
-            "robot_profile": "robot_4wd",
+            "robot_profile": robot_profile,
             "world": world,
             "gui": gui,
             "gz_headless": gz_headless,

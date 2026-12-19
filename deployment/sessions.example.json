@@ -7,6 +7,13 @@
       "profile": "robot_4wd",
       "dds_config": "~/.ros/studica_sim.xml"
     },
+    "classsim": {
+      "kind": "sim",
+      "remote": true,
+      "domain_id": 90,
+      "profile": "studica_x_drive",
+      "dds_config": "~/.ros/cyclonedds_classsim.xml"
+    },
     "robot01": {
       "kind": "robot",
       "domain_id": 11,
