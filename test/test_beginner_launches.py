@@ -370,16 +370,16 @@ class BeginnerLaunchContractTest(unittest.TestCase):
         self.assertIn('package="teleop_twist_joy"', bringup)
         self.assertIn('"use_joystick",', bringup)
         self.assertIn('"control_source",', bringup)
-        self.assertIn('remappings=[("cmd_vel", "/cmd_vel/joy")]', bringup)
-        self.assertIn('"input_cmd_vel_topic": "/cmd_vel"', runtime)
-        self.assertIn('"joystick_cmd_vel_topic": "/cmd_vel/joy"', runtime)
-        self.assertIn('"joystick_state_topic": "/joy"', runtime)
+        self.assertIn('remappings=[("cmd_vel", "cmd_vel/joy")]', bringup)
+        self.assertIn('"input_cmd_vel_topic": "cmd_vel"', runtime)
+        self.assertIn('"joystick_cmd_vel_topic": "cmd_vel/joy"', runtime)
+        self.assertIn('"joystick_state_topic": "joy"', runtime)
         self.assertIn('LaunchConfiguration("joystick_deadman_button")', runtime)
         self.assertIn('executable="safety_supervisor_node"', runtime)
         self.assertIn('"enable_cmd_vel_bridge": False', runtime)
-        self.assertIn('"state_topic": "/robot/state"', runtime)
-        self.assertIn('"output_odom_topic": "/odom"', runtime)
-        self.assertIn('"mock_scan_output_topic": "/scan"', runtime)
+        self.assertIn('"state_topic": "robot/state"', runtime)
+        self.assertIn('"output_odom_topic": "odom"', runtime)
+        self.assertIn('"mock_scan_output_topic": "scan"', runtime)
         self.assertIn(
             '"monitor_color_camera": LaunchConfiguration("orbbec_enable_color")',
             runtime,

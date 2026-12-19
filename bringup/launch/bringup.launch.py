@@ -8,10 +8,15 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import (
+    DeclareLaunchArgument,
+    GroupAction,
+    IncludeLaunchDescription,
+    OpaqueFunction,
+)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch_ros.actions import Node
+from launch_ros.actions import Node, PushRosNamespace
 from launch_ros.substitutions import FindPackageShare
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 
@@ -53,10 +58,16 @@ def _declare_arg(name: str, default_value, description: str = ""):
 
 def _runtime_actions(context, *args, **kwargs):
     """Resolve runtime mode and forward normalized arguments to the selected launch."""
-    from _launch_helpers import _profile_lidar_type
+    from _launch_helpers import _profile_lidar_type, normalize_namespace
     from profile_validation import drive_topics, validate_profile_for_launch
 
     mode = LaunchConfiguration("mode").perform(context).strip().lower()
+    namespace = normalize_namespace(LaunchConfiguration("namespace").perform(context))
+    if namespace and mode == "gz_sim":
+        raise RuntimeError(
+            "namespace is supported in hardware and mock modes. In simulation, give "
+            "each robot its own ROS_DOMAIN_ID and leave namespace empty."
+        )
     gui = LaunchConfiguration("gui").perform(context)
     robot_profile = LaunchConfiguration("robot_profile").perform(context).strip()
     use_sim_time = LaunchConfiguration("use_sim_time").perform(context).strip()
@@ -138,6 +149,10 @@ def _runtime_actions(context, *args, **kwargs):
     drive_cmd_topic, drive_odom_topic = drive_topics(
         drive_controller_name, drive_controller_type
     )
+    # Relative names resolve to the same topics without a namespace and move
+    # under /<namespace>/ with one (standard ROS 2 name resolution).
+    drive_cmd_topic = drive_cmd_topic.lstrip("/")
+    drive_odom_topic = drive_odom_topic.lstrip("/")
     if not lidar_type:
         lidar_type = _profile_lidar_type(robot_profile, default="tmini")
     if not world:
@@ -255,6 +270,7 @@ def _runtime_actions(context, *args, **kwargs):
         "rviz_config_file": rviz_config_file,
         "rviz_start_delay": LaunchConfiguration("rviz_start_delay"),
         "robot_profile": robot_profile,
+        "robot_namespace": namespace,
         "control_source": control_source,
         "joystick_deadman_button": joystick_deadman_button,
         "safety_input_cmd_vel_topic": LaunchConfiguration(
@@ -292,11 +308,20 @@ def _runtime_actions(context, *args, **kwargs):
         name="teleop_twist_joy_node",
         output="screen",
         parameters=teleop_parameters,
-        remappings=[("cmd_vel", "/cmd_vel/joy")],
+        remappings=[("cmd_vel", "cmd_vel/joy")],
         condition=IfCondition(use_joystick),
     )
 
-    return [robot_runtime, joystick, joystick_teleop]
+    actions = [robot_runtime, joystick, joystick_teleop]
+    if not namespace:
+        return actions
+    # Standard ROS 2 namespacing for every node of this robot. "namespace" is
+    # cleared inside the group so included vendor launches cannot apply it twice.
+    return [GroupAction(
+        [PushRosNamespace(namespace), *actions],
+        scoped=True,
+        launch_configurations={"namespace": ""},
+    )]
 
 
 def generate_launch_description():
@@ -306,6 +331,12 @@ def generate_launch_description():
                 "mode",
                 "gz_sim",
                 "Runtime mode: gz_sim | hardware | mock",
+            ),
+            _declare_arg(
+                "namespace",
+                "",
+                "Optional robot namespace, for example robot1 (hardware and mock). Empty "
+                "keeps plain topic names; one ROS_DOMAIN_ID per robot needs no namespace.",
             ),
             _declare_arg(
                 "gui",
@@ -485,7 +516,7 @@ def generate_launch_description():
             ),
             _declare_arg(
                 "safety_input_cmd_vel_topic",
-                "/cmd_vel",
+                "cmd_vel",
                 "Application command topic consumed by the safety supervisor.",
             ),
             _declare_arg(

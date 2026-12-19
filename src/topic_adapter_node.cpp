@@ -61,9 +61,9 @@ public:
 private:
   void setupScanRelay() {
     scan_input_topic_ =
-        this->declare_parameter<std::string>("scan_input_topic", "/scan_raw");
+        this->declare_parameter<std::string>("scan_input_topic", "scan_raw");
     scan_output_topic_ =
-        this->declare_parameter<std::string>("scan_output_topic", "/scan");
+        this->declare_parameter<std::string>("scan_output_topic", "scan");
     scan_output_frame_id_ =
         this->declare_parameter<std::string>("scan_output_frame_id", "laser_scan_frame");
 
@@ -83,7 +83,7 @@ private:
 
   void setupMockScan() {
     mock_scan_output_topic_ = this->declare_parameter<std::string>(
-        "mock_scan_output_topic", "/scan");
+        "mock_scan_output_topic", "scan");
     mock_scan_frame_id_ = this->declare_parameter<std::string>(
         "mock_scan_frame_id", "laser_scan_frame");
     mock_scan_publish_rate_ = this->declare_parameter<double>(
@@ -110,12 +110,12 @@ private:
 
   void setupImuRelay() {
     imu_input_topic_ = this->declare_parameter<std::string>(
-        "imu_input_topic", "/imu_sensor_broadcaster/imu");
-    imu_output_topic_ = this->declare_parameter<std::string>("imu_output_topic", "/imu");
+        "imu_input_topic", "imu_sensor_broadcaster/imu");
+    imu_output_topic_ = this->declare_parameter<std::string>("imu_output_topic", "imu");
     imu_use_odom_fallback_ =
         this->declare_parameter<bool>("imu_use_odom_fallback", false);
     imu_fallback_odom_topic_ = this->declare_parameter<std::string>(
-        "imu_fallback_odom_topic", "/robot_base_controller/odom");
+        "imu_fallback_odom_topic", "robot_base_controller/odom");
     imu_fallback_frame_id_ =
         this->declare_parameter<std::string>("imu_fallback_frame_id", "imu_link");
     imu_zero_epsilon_ =
@@ -145,13 +145,13 @@ private:
     nav2_enable_cmd_vel_bridge_ = this->declare_parameter<bool>(
         "enable_cmd_vel_bridge", true);
     nav2_input_cmd_vel_topic_ = this->declare_parameter<std::string>(
-        "input_cmd_vel_topic", "/cmd_vel");
+        "input_cmd_vel_topic", "cmd_vel");
     nav2_output_cmd_vel_topic_ = this->declare_parameter<std::string>(
-        "output_cmd_vel_topic", "/robot_base_controller/cmd_vel");
+        "output_cmd_vel_topic", "robot_base_controller/cmd_vel");
     nav2_input_odom_topic_ = this->declare_parameter<std::string>(
-        "input_odom_topic", "/robot_base_controller/odom");
+        "input_odom_topic", "robot_base_controller/odom");
     nav2_output_odom_topic_ =
-        this->declare_parameter<std::string>("output_odom_topic", "/odom");
+        this->declare_parameter<std::string>("output_odom_topic", "odom");
     nav2_cmd_vel_frame_id_ =
         this->declare_parameter<std::string>("cmd_vel_frame_id", "base_link");
 
@@ -183,7 +183,7 @@ private:
 
   void setupTfRelay() {
     tf_input_topic_ = this->declare_parameter<std::string>(
-        "tf_input_topic", "/mecanum_base_controller/tf_odometry");
+        "tf_input_topic", "mecanum_base_controller/tf_odometry");
     tf_output_topic_ = this->declare_parameter<std::string>("tf_output_topic", "/tf");
 
     auto tf_qos = rclcpp::QoS(rclcpp::KeepLast(100)).reliable();

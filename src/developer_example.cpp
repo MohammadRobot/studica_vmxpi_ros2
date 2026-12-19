@@ -25,14 +25,14 @@ int main(int argc, char ** argv)
     return 2;
   }
   auto odom = node->create_subscription<nav_msgs::msg::Odometry>(
-    "/odom", rclcpp::SensorDataQoS(),
+    "odom", rclcpp::SensorDataQoS(),
     [node](nav_msgs::msg::Odometry::ConstSharedPtr msg) {
       RCLCPP_INFO_THROTTLE(node->get_logger(), *node->get_clock(), 1000, "x=%.3f m vx=%.3f m/s",
         msg->pose.pose.position.x, msg->twist.twist.linear.x);
     });
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr publisher;
   if (motion) {
-    publisher = node->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", 1);
+    publisher = node->create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 1);
   }
   const auto started = std::chrono::steady_clock::now();
   int result = 0;
@@ -44,7 +44,7 @@ int main(int argc, char ** argv)
       break;
     }
     if (publisher) {
-      if (node->count_publishers("/cmd_vel") != 1) {
+      if (node->count_publishers("cmd_vel") != 1) {
         RCLCPP_ERROR(node->get_logger(), "Another command publisher is present");
         result = 1;
         break;

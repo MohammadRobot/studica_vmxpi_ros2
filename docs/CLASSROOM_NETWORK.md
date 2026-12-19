@@ -77,3 +77,29 @@ ros2 launch studica_vmxpi_ros2 sim.launch.py robot_profile:=studica_x_drive
 Keep cameras off unless a lesson needs them. Raw image topics are large: one PC
 viewing `camera/color/image_raw` in RViz can use a large share of a classroom
 access point. Lidar, odometry and IMU topics are small.
+
+## Optional: several robots in one domain (namespace)
+
+For a multi-robot lesson where students see every robot at once, start each
+robot with the standard ROS 2 `namespace` argument instead of separate domains:
+
+```bash
+ros2 launch studica_vmxpi_ros2 robot.launch.py robot_profile:=studica_x_drive_hw namespace:=robot1
+```
+
+With `namespace:=robot1` (works for every robot profile, hardware and mock):
+
+- Topics and services move under `/robot1/` (`/robot1/cmd_vel`, `/robot1/odom`,
+  `/robot1/scan`, `/robot1/robot/arm`). Every node uses relative names, so student
+  code is unchanged: run it with `--ros-args -r __ns:=/robot1`.
+- TF stays one shared `/tf` tree and every frame gets the `robot1/` prefix
+  (`robot1/odom`, `robot1/base_link`), set through `robot_state_publisher`'s
+  `frame_prefix`, the drive controller, the odometry filter and the sensors.
+- The controller manager is `/robot1/controller_manager`
+  (`ros2 control list_controllers -c /robot1/controller_manager`).
+
+Empty `namespace` (the default) keeps plain topic names and unprefixed frames,
+exactly as before. Limits today: Gazebo runs one robot per domain (a namespace is
+refused in `gz_sim`), the health monitor and Foxglove allowlist still watch the
+root topics, and the Orbbec camera's internal optical frames are not prefixed.
+

@@ -20,15 +20,15 @@ class SensorReporter(Node):
         # TODO 1: Declare a string parameter named "robot_name" with the
         # default value "robot_4wd".
 
-        # TODO 2: Create a String publisher on /apps/odom_summary.
+        # TODO 2: Create a String publisher on the relative topic apps/odom_summary.
         self._summary_publisher = None
 
-        # TODO 3: Subscribe to /odom with Odometry, self._on_odom, and
+        # TODO 3: Subscribe to the relative topic odom with Odometry, self._on_odom, and
         # self._odom_qos.
         self._odom_qos = qos_profile_sensor_data
         self._odom_subscription = None
 
-        # TODO 4: Create a Trigger service named /apps/report_now that uses
+        # TODO 4: Create a Trigger service named apps/report_now (relative) that uses
         # self._on_report_now.
         self._report_service = None
 

@@ -32,21 +32,21 @@ public:
   SafetySupervisorNode()
   : Node("safety_supervisor"), last_publish_time_(SteadyClock::now())
   {
-    input_topic_ = this->declare_parameter<std::string>("input_cmd_vel_topic", "/cmd_vel");
+    input_topic_ = this->declare_parameter<std::string>("input_cmd_vel_topic", "cmd_vel");
     control_source_ = this->declare_parameter<std::string>("control_source", "application");
     joystick_input_topic_ = this->declare_parameter<std::string>(
-      "joystick_cmd_vel_topic", "/cmd_vel/joy");
+      "joystick_cmd_vel_topic", "cmd_vel/joy");
     joystick_state_topic_ = this->declare_parameter<std::string>(
-      "joystick_state_topic", "/joy");
+      "joystick_state_topic", "joy");
     joystick_deadman_button_ = this->declare_parameter<int64_t>(
       "joystick_deadman_button", 4);
     joystick_state_timeout_ = this->declare_parameter<double>(
       "joystick_state_timeout_sec", 0.25);
     output_topic_ = this->declare_parameter<std::string>(
-      "output_cmd_vel_topic", "/robot_base_controller/cmd_vel");
-    state_topic_ = this->declare_parameter<std::string>("state_topic", "/robot/state");
+      "output_cmd_vel_topic", "robot_base_controller/cmd_vel");
+    state_topic_ = this->declare_parameter<std::string>("state_topic", "robot/state");
     reason_topic_ = this->declare_parameter<std::string>(
-      "safety_reason_topic", "/robot/safety_reason");
+      "safety_reason_topic", "robot/safety_reason");
     frame_id_ = this->declare_parameter<std::string>("cmd_vel_frame_id", "base_link");
     hardware_mode_ = this->declare_parameter<bool>("hardware_mode", false);
     maintenance_lock_file_ = this->declare_parameter<std::string>(
@@ -103,17 +103,17 @@ public:
     if (hardware_mode_) {
       hardware_state_subscription_ =
         this->create_subscription<control_msgs::msg::DynamicJointState>(
-        "/dynamic_joint_states", rclcpp::QoS(rclcpp::KeepLast(1)).reliable(),
+        "dynamic_joint_states", rclcpp::QoS(rclcpp::KeepLast(1)).reliable(),
         std::bind(
           &SafetySupervisorNode::hardwareStateCallback, this, std::placeholders::_1));
     }
     arm_service_ = this->create_service<std_srvs::srv::Trigger>(
-      "/robot/arm",
+      "robot/arm",
       std::bind(
         &SafetySupervisorNode::armCallback, this, std::placeholders::_1,
         std::placeholders::_2));
     disarm_service_ = this->create_service<std_srvs::srv::Trigger>(
-      "/robot/disarm",
+      "robot/disarm",
       std::bind(
         &SafetySupervisorNode::disarmCallback, this, std::placeholders::_1,
         std::placeholders::_2));
@@ -476,7 +476,7 @@ private:
     hardware_status_received_ = true;
     last_hardware_status_time_ = received;
 
-    const std::size_t publisher_count = this->count_publishers("/dynamic_joint_states");
+    const std::size_t publisher_count = this->count_publishers("dynamic_joint_states");
     if (publisher_count != 1U) {
       latchHardwareFault(
         publisher_count == 0U ?
@@ -556,7 +556,7 @@ private:
       const double state_age = hardware_status_received_ ?
         std::chrono::duration<double>(now - last_hardware_status_time_).count() :
         startup_age;
-      const std::size_t publisher_count = this->count_publishers("/dynamic_joint_states");
+      const std::size_t publisher_count = this->count_publishers("dynamic_joint_states");
       if (
         hardware_status_received_ && publisher_count != 1U)
       {

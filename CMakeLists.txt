@@ -490,6 +490,13 @@ if(BUILD_TESTING)
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_vmx_safe_stop_source.py
   )
   ament_add_test(
+    validate_robot_namespace
+    GENERATE_RESULT_FOR_RETURN_CODE_ZERO
+    COMMAND ${Python3_EXECUTABLE} -m pytest -q
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_robot_namespace.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_set_domain.py
+  )
+  ament_add_test(
     validate_beginner_launches
     GENERATE_RESULT_FOR_RETURN_CODE_ZERO
     COMMAND ${Python3_EXECUTABLE}
@@ -645,6 +652,16 @@ if(BUILD_TESTING)
     COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/test/test_runtime_contract.py
       ${_mock_runtime_arguments}
+  )
+  # Same contract with the optional standard ROS 2 robot namespace and TF prefix.
+  ament_add_test(
+    validate_mock_runtime_namespaced
+    GENERATE_RESULT_FOR_RETURN_CODE_ZERO
+    TIMEOUT 150
+    COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/test_runtime_contract.py
+      ${_mock_runtime_arguments}
+      --namespace robot1
   )
   unset(_mock_runtime_arguments)
   ament_add_test(
