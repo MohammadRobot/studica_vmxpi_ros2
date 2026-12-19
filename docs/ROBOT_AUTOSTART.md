@@ -42,6 +42,19 @@ To add the LiDAR or camera, run the installer again with, for example,
 `--launch-args "use_lidar:=true use_camera:=false"`. To start over from the
 package profile, add `--refresh-profile`; the old copy is kept as a backup.
 
+## Status lights
+
+With a green LED on DIO 12 and a red LED on DIO 13 (set
+`start_led_dio_channel: 12` and `stop_led_dio_channel: 13` in the robot's
+profile copy):
+
+| Lights | Meaning |
+|---|---|
+| Red slow blink | Starting up |
+| Green slow blink | Ready: press Start |
+| Green solid | Armed |
+| Red fast blink | Fault: release the E-stop, then press Start |
+
 ## Everyday use
 
 | Task | Command on the robot |

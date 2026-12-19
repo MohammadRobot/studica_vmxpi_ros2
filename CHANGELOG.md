@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Give each robot state its own pattern on the optional green (DIO 12) and
+  red (DIO 13) panel LEDs: starting red slow blink, ready green slow blink,
+  armed green solid, fault red fast blink.
 - Add `studica-autostart.service` and `scripts/install_autostart.sh`: start
   the stack for a chosen profile at power-on from a colcon workspace, always
   disarmed until Start, with the robot's calibrated profile kept in

@@ -15,6 +15,7 @@
 #include "studica_vmxpi_ros2/vmx_system.hpp"
 #include "studica_vmxpi_ros2/imu_conventions.hpp"
 #include "studica_vmxpi_ros2/velocity_pid_safety.hpp"
+#include "studica_vmxpi_ros2/status_leds.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -885,15 +886,22 @@ void VmxSystemHardware::update_local_enable_state_interfaces(
 void VmxSystemHardware::update_status_leds(
   const local_enable_gate::Result & result) noexcept
 {
+  // The state interfaces report each indicator's role (Start = armed). The
+  // physical LEDs show one pattern per state: red slow blink while starting or
+  // waiting, green slow blink when ready, green solid when armed and red fast
+  // blink on a fault.
   const bool start_on = result.state == local_enable_gate::GateState::ENABLED;
   const bool stop_on = !start_on;
   safety_start_led_on_ = start_on ? 1.0 : 0.0;
   safety_stop_led_on_ = stop_on ? 1.0 : 0.0;
+  const auto leds = status_leds::leds_for(result.state);
+  const double now = std::chrono::duration<double>(
+    std::chrono::steady_clock::now().time_since_epoch()).count();
   if (start_led_output_) {
-    start_led_output_->Set(start_on);
+    start_led_output_->Set(status_leds::lit(leds.green, now));
   }
   if (stop_led_output_) {
-    stop_led_output_->Set(stop_on);
+    stop_led_output_->Set(status_leds::lit(leds.red, now));
   }
 }
 
