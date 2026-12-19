@@ -18,50 +18,100 @@ variables in the terminal, never the code.
 Domains must be unique on the network. Use 1 to 100 and avoid 0 (the ROS 2
 default) and 42 (the value in the shipped `robot.env` template).
 
-## 1. Give each robot its own domain
+## Shared robots: robot N is domain N
 
-The robot stack reads standard ROS 2 variables from `/etc/studica/robot.env`.
-Edit `ROS_DOMAIN_ID=` there, then restart the stack or reboot. An optional helper
-does the same without a ROS environment and prints the DDS UDP port range for a
-firewall rule:
+Any student can use any free robot. Every robot has one number N that is used
+everywhere: a sticker on the robot, `ROS_DOMAIN_ID=N`, and a fixed Wi-Fi address
+ending in `.N` (reserve it on the classroom router). Everything is plain ROS 2;
+no other software is needed to drive or observe a robot.
+
+### Service cable (always available)
+
+Every Studica VMX has a fixed Ethernet address, **172.22.11.2**. Plug a laptop in
+with a cable, give the laptop's Ethernet `172.22.11.1/24` if it does not get an
+address automatically, and connect:
 
 ```bash
-sudo python3 ~/studica_ws/src/studica_vmxpi_ros2/scripts/studica_set_domain.py --domain-id 3
+ssh vmx@172.22.11.2
 ```
 
-## 2. Point a terminal at a robot
+Every robot uses the same cable address, so SSH would warn about a changed host
+key when the cable moves to another robot. For this direct cable only, add to
+`~/.ssh/config` on the laptop:
 
-These are the standard ROS 2 / Cyclone DDS variables:
+```text
+Host studica-cable
+  HostName 172.22.11.2
+  User vmx
+  StrictHostKeyChecking no
+  UserKnownHostsFile /dev/null
+```
+
+Then `ssh studica-cable` reaches whichever robot is plugged in.
+
+### 1. Set up each robot once
+
+Over the cable, on the robot (robot 21 as the example):
 
 ```bash
-export ROS_DOMAIN_ID=3
+sudo python3 ~/studica_ws/src/studica_vmxpi_ros2/scripts/studica_network.py --robot 21 --wifi "Classroom"
+```
+
+It sets `ROS_DOMAIN_ID=21`, Cyclone DDS (`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`)
+and a unicast DDS profile in `/etc/studica/robot.env` and
+`/etc/studica/cyclonedds.xml`, joins the Wi-Fi as a client (it asks for the
+password), and restarts the robot stack. Leave out `--wifi` to change only the
+ROS settings. Studica's own tools still switch the Wi-Fi mode, for example
+`toggleNetMode ap` for the robot's own hotspot.
+
+Multicast is off, so many robots do not flood the Wi-Fi with discovery traffic,
+and discovery still works on Wi-Fi that drops multicast. The robot lists only
+itself and the cable laptop. A PC that lists the robot is answered directly. If
+a PC still sees no topics, list it on the robot too: add `--peer <pc-ip>`.
+
+`studica_set_domain.py --domain-id N` changes only the domain.
+
+### 2. Connect a student PC to robot N
+
+Once per PC, tell it the classroom address rule in `~/.config/studica/classroom.conf`:
+
+```text
+subnet = 192.168.2        # robot N is 192.168.2.N
+# 21 = 192.168.2.173      # optional address for one robot
+```
+
+and add the command to `~/.bashrc` after the workspace setup:
+
+```bash
+source ~/studica_ws/install/studica_vmxpi_ros2/share/studica_vmxpi_ros2/studica_connect.bash
+```
+
+Then, in any terminal:
+
+```bash
+studica_connect 21           # robot 21 over Wi-Fi
+studica_connect 21 --cable   # robot 21 over the service cable
+ros2 topic list              # /odom, /scan, /robot/state ...
+ros2 launch studica_vmxpi_ros2 remote.launch.py mode:=drive
+```
+
+`studica_connect` only sets the standard variables in that terminal, so student
+code is the same for every robot and the simulation:
+
+```bash
+export ROS_DOMAIN_ID=21
 export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-export CYCLONEDDS_URI=file://$HOME/.ros/cyclonedds_robot03.xml
+export CYCLONEDDS_URI=file://$HOME/.config/studica/robots/robot21.xml  # lists the robot's IP
 ros2 daemon stop          # forget topics from the previous domain
-ros2 run my_course my_node
 ```
 
-The shipped DDS configuration is unicast only (multicast is off), so robots do
-not flood each other over Wi-Fi, and each side lists the computer it talks to.
-`configure_cyclonedds.py` writes a standard Cyclone DDS profile and a matching
-`.env` file you can `source`:
+Only one program drives a robot at a time: the safety supervisor stops the
+robot when two programs publish `cmd_vel`, and arming needs the Start button on
+the robot itself. Any number of PCs may watch the same robot.
 
-```bash
-ros2 run studica_vmxpi_ros2 configure_cyclonedds.py peer --name robot03 \
-  --interface wlan0 --local-address <pc-ip> --peer-address <robot-ip> --domain-id 3
-source ~/.ros/studica_robot03.env
-```
-
-The robot must also accept the PC: its `/etc/studica/cyclonedds.xml` lists the
-approved companion PC as a peer (paired installs add it automatically). A
-simulation on another computer is reached the same way, with that computer's
-address and the simulation's domain.
-
-Optional shortcut: with `~/.config/studica/sessions.json` (see
-`deployment/sessions.example.json`, where a simulation on another computer is a
-`"kind": "sim"` session with `"remote": true`),
-`eval "$(ros2 run studica_vmxpi_ros2 studica env robot03)"` sets the same
-variables.
+`configure_cyclonedds.py peer` and `studica env <session>` (with
+`~/.config/studica/sessions.json`, see `deployment/sessions.example.json`)
+remain available for named sessions, including a simulation on another computer.
 
 ## 3. Simulate the robot the class uses
 

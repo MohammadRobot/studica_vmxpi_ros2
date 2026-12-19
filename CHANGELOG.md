@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Shared classroom robots: robot N uses ROS domain N. `studica_network.py`
+  sets up a robot once (domain, Cyclone DDS unicast profile, optional Wi-Fi
+  client), and `studica_connect N [--cable]` points a student terminal at a
+  robot; the Studica service cable (172.22.11.2) always works
+  (docs/CLASSROOM_NETWORK.md).
 - `install_autostart.sh` selects Cyclone DDS in `/etc/studica/robot.env`
   when no `RMW_IMPLEMENTATION` is set, so robot and PC match by default.
 - Joystick strafing (left stick sideways) now works on mecanum and omni
