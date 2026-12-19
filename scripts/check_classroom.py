@@ -121,7 +121,7 @@ def check_public_contract(root: Path, failures: list[str]) -> None:
     runtime = launch_dir.joinpath("_robot_runtime.launch.py").read_text(encoding="utf-8")
     fail_if('default_value="robot_4wd"' not in bringup and '"robot_4wd"' not in bringup,
             "advanced bringup does not default to robot_4wd", failures)
-    for marker in ('"input_cmd_vel_topic": "/cmd_vel"', '"output_odom_topic": "/odom"'):
+    for marker in ('"input_cmd_vel_topic": "cmd_vel"', '"output_odom_topic": "odom"'):
         fail_if(marker not in runtime, f"runtime is missing standard API marker {marker}", failures)
 
     simulation = yaml.safe_load(root.joinpath("dependencies/simulation.repos").read_text())
