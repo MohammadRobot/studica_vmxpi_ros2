@@ -65,6 +65,39 @@ stopping mechanism. The present robot powers the VMXPi from the Titan power
 output, so independent removal of motor power while retaining VMXPi power has
 not been demonstrated and is a production hardware blocker.
 
+## Minimal panel: E-stop and Start only
+
+An educational robot only needs two panel inputs. `ESTOP_OK` and `START` are
+mandatory on physical hardware. `RESET`, `STOP_OK` and both LEDs are optional:
+set their `hardware.safety_gate` channel to `-1` when the part is not wired.
+Validation and the hardware plugin both reject a profile that lacks either
+mandatory channel, and every configured channel must be different.
+
+| Part not wired | Behavior |
+|---|---|
+| Stop (`stop_ok_dio_channel: -1`) | Stop is treated as never pressed. The E-stop is the stop; pressing it latches `ESTOP_NOT_OK`. |
+| Reset (`reset_button_dio_channel: -1`) | Start acknowledges a cleared fault. Release the E-stop, release Start, then press Start once (debounced) to clear the latch. This never enables motion. |
+| Start or Stop LED | No indicator output. The `start_led_on`/`stop_led_on` state interfaces still report the gate. |
+
+After a fault on a panel without Reset, two separate Start presses are needed:
+the first acknowledges the fault, then every button must stay released for the
+full `safe_release_ms` before a second, fresh press arms the gate. Holding Start
+never moves from a fault to armed. A drive fault still needs a verified
+clearable path before any acknowledgement is accepted. `studica_x_drive_hw`
+uses this minimal panel (E-stop DIO 8, Start DIO 9); `studica_stack_4wd` keeps
+the full six-channel panel below.
+
+## Known issue: Titan temperature units
+
+Titan firmware 2.0.5 and 2.0.7 report the controller temperature
+inconsistently: the same controller sometimes appears to report Fahrenheit and
+sometimes Celsius. On 2026-12-19 the X-Drive Titan reported 64 and then 82 at
+idle, which tripped the 80 °C limit with the wheels stopped. Both
+`studica_stack_4wd` and `studica_x_drive_hw` therefore set
+`controller_temperature_safety_enabled: false`. The raw value stays visible on
+`titan_controller/controller_temperature` for diagnosis. Re-enable the check
+only after Studica confirms a firmware fix and the units are verified.
+
 ## Commissioning record
 
 | Field | Recorded value | Acceptance status |

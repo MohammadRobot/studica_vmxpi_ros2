@@ -160,6 +160,8 @@ private:
   // Titan; cleared on activation. Lets the destructor skip redundant writes.
   bool safe_stop_confirmed_{false};
 
+  // E-stop and Start are mandatory; the other panel channels may be unwired.
+  static constexpr int kUnwiredDioChannel = -1;
   int estop_ok_dio_channel_{-1};
   int start_button_dio_channel_{-1};
   int reset_button_dio_channel_{-1};
