@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-- Classroom networking: one ROS domain per robot with plain topic names.
-  Added `studica_set_domain.py` to set a robot's domain in
-  `/etc/studica/robot.env`, `studica env <session>` and the `studica_use`
-  terminal switch, remote simulation sessions (`"remote": true`), a
-  `robot_profile` argument for `sim.launch.py`, and docs/CLASSROOM_NETWORK.md.
+- Classroom networking with standard ROS 2 variables: one `ROS_DOMAIN_ID`
+  per robot and plain topic names (docs/CLASSROOM_NETWORK.md). Optional
+  helpers: `studica_set_domain.py` for `/etc/studica/robot.env`,
+  `studica env <session>`, and remote simulation sessions. `sim.launch.py`
+  takes `robot_profile`.
 - Release Gazebo subscriptions and ROS bridge handles before shutting down
   the Humble simulation context. Verify both X-drive bridges exit cleanly.
 - Reserve two supervisor timer periods for application command loss in

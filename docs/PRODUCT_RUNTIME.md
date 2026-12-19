@@ -63,7 +63,7 @@ ros2 run studica_vmxpi_ros2 studica robot robot01 run -- ros2 run my_course my_n
 ```
 
 For a classroom with several robots and a shared simulation, and the
-`studica_use` terminal switch, see [CLASSROOM_NETWORK.md](CLASSROOM_NETWORK.md).
+the standard ROS 2 settings, see [CLASSROOM_NETWORK.md](CLASSROOM_NETWORK.md).
 
 Each process receives its own domain and DDS environment. Simulation receives
 its own Gazebo partition and simulated clock; physical applications use wall

@@ -213,8 +213,6 @@ install(PROGRAMS scripts/studica scripts/robot-pc scripts/navigation_override.py
   scripts/studica_resource_sampler.py scripts/studica_set_domain.py
   DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY catalog DESTINATION share/${PROJECT_NAME})
-# Defines studica_use in every terminal that sources the workspace.
-ament_environment_hooks("${CMAKE_CURRENT_SOURCE_DIR}/env-hooks/studica_use.sh")
 install(DIRECTORY contracts/network-configuration-v1 contracts/robot-status-v1 DESTINATION share/${PROJECT_NAME}/contracts)
 install(DIRECTORY deployment/minimal DESTINATION share/${PROJECT_NAME}/deployment)
 install(FILES deployment/sessions.example.json DESTINATION share/${PROJECT_NAME}/deployment)
