@@ -78,7 +78,10 @@ hardware:
     require_supported: true
   feedback_warn_timeout_ms: 100
   feedback_error_timeout_ms: 250
-  controller_temperature_safety_enabled: true
+  # Titan 2.0.7 temperature payload is unreliable: it switches between
+  # Fahrenheit and Celsius (82 reported at idle on 2026-12-19). Keep the value
+  # visible for diagnosis, but do not use it to authorize or stop motion.
+  controller_temperature_safety_enabled: false
   controller_temp_error_c: 80.0
   # Titan controller temperature is broadcast at approximately 1 Hz.
   controller_temp_error_timeout_ms: 3000

@@ -87,6 +87,17 @@ clearable path before any acknowledgement is accepted. `studica_x_drive_hw`
 uses this minimal panel (E-stop DIO 8, Start DIO 9); `studica_stack_4wd` keeps
 the full six-channel panel below.
 
+## Known issue: Titan temperature units
+
+Titan firmware 2.0.5 and 2.0.7 report the controller temperature
+inconsistently: the same controller sometimes appears to report Fahrenheit and
+sometimes Celsius. On 2026-12-19 the X-Drive Titan reported 64 and then 82 at
+idle, which tripped the 80 °C limit with the wheels stopped. Both
+`studica_stack_4wd` and `studica_x_drive_hw` therefore set
+`controller_temperature_safety_enabled: false`. The raw value stays visible on
+`titan_controller/controller_temperature` for diagnosis. Re-enable the check
+only after Studica confirms a firmware fix and the units are verified.
+
 ## Commissioning record
 
 | Field | Recorded value | Acceptance status |

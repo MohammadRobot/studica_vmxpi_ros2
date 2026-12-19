@@ -116,6 +116,12 @@ def test_x_drive_hardware_profile_uses_minimal_panel():
     assert safety["stop_ok_dio_channel"] == -1
 
 
+def test_x_drive_hardware_profile_ignores_unreliable_titan_temperature():
+    path = ROOT / "bringup" / "config" / "profiles" / "studica_x_drive_hw" / "robot_profile.yaml"
+    hardware = yaml.safe_load(path.read_text(encoding="utf-8"))["hardware"]
+    assert hardware["controller_temperature_safety_enabled"] is False
+
+
 @pytest.mark.parametrize(
     ("estop_channel", "start_channel", "message"),
     [

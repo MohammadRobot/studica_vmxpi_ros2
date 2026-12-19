@@ -6,6 +6,8 @@
   while Reset, Stop and both LEDs are optional (`-1` = not wired). Without
   Reset, Start acknowledges a cleared fault and a second fresh Start arms.
   `studica_x_drive_hw` now uses the E-stop and Start panel only.
+- Ignore the unreliable Titan controller temperature (mixed F/C units) for
+  `studica_x_drive_hw`, as already done for `studica_stack_4wd`.
 - Classroom networking with standard ROS 2 variables: one `ROS_DOMAIN_ID`
   per robot and plain topic names (docs/CLASSROOM_NETWORK.md). Optional
   helpers: `studica_set_domain.py` for `/etc/studica/robot.env`,
