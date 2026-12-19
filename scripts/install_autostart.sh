@@ -35,7 +35,7 @@ env_file="/etc/studica/robot.env"
 profile_root="/etc/studica/profiles"
 
 src_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-workspace="$(cd "${src_dir}/../.." 2>/dev/null && pwd || true)"
+workspace="$(dirname "$(dirname "${src_dir}")")"
 profile=""
 launch_args="use_lidar:=false use_camera:=false"
 refresh=0
